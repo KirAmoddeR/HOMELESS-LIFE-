@@ -172,6 +172,7 @@ internal sealed class ModEntry : Mod
             new("HL_Build_Beach", "Пляж"),
             new("HL_Build_Mountain", "Горы"),
             new("HL_Build_Forest", "Лес"),
+            new("HL_Build_Quarry", "Карьер"),
             new("HL_Build_Town", "Город"),
             new("HL_Build_Cancel", "Отмена")
         };
@@ -186,6 +187,7 @@ internal sealed class ModEntry : Mod
                     "HL_Build_Beach" => "Beach",
                     "HL_Build_Mountain" => "Mountain",
                     "HL_Build_Forest" => "Forest",
+                    "HL_Build_Quarry" => "Quarry",
                     "HL_Build_Town" => "Town",
                     _ => ""
                 };
@@ -213,7 +215,7 @@ internal sealed class ModEntry : Mod
 
         return location.NameOrUniqueName is "Beach" or "Mountain" or "Forest" or "Town"
             or "BusStop" or "Railroad" or "Backwoods" or "Woods"
-            or "IslandSouth" or "IslandWest" or "IslandNorth";
+            or "IslandSouth" or "IslandWest" or "IslandNorth" or "Quarry";
     }
 
     private static void AllowOutdoorPlantingPostfix(
