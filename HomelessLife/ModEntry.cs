@@ -163,7 +163,7 @@ internal sealed class ModEntry : Mod
 
     private void OnPlayerWarped(object? sender, WarpedEventArgs e)
     {
-        if (!Config.BlockFarmAccess || !e.IsLocalPlayer || _redirectingFarmWarp)
+        if (!e.IsLocalPlayer || _redirectingFarmWarp)
             return;
 
         string destination = e.NewLocation.NameOrUniqueName;
@@ -275,7 +275,9 @@ internal sealed class ModEntry : Mod
         int daysLeft = Math.Max(0, expiry - Game1.Date.TotalDays);
         Game1.drawObjectDialogue(daysLeft > 0
             ? $"Аренда карьера действует ещё {daysLeft} дн."
-            : "Сейчас у тебя нет действующей аренды карьера.");
+            : expiry > 0
+                ? "Аренда закончилась. Вернись к Клинту и заплати 2 500 з. за следующие семь дней."
+                : "Сейчас у тебя нет действующей аренды карьера.");
     }
 
     private void OnRentQuarryCommand(string command, string[] args)
