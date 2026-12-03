@@ -14,7 +14,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install .NET 6 SDK
+      - name: Install .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
@@ -57,7 +57,7 @@ jobs:
               raise SystemExit("Missing required files: " + ", ".join(missing))
           if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
               raise SystemExit("Unexpected SMAPI UniqueID")
-          if manifest.get("Version") != "0.4.1":
+          if manifest.get("Version") != "0.4.2":
               raise SystemExit("Manifest version mismatch")
           if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
@@ -78,11 +78,11 @@ jobs:
           cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/"
           cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/"
           cd "$RUNNER_TEMP"
-          zip -qr Homeless-Life-0.4.1.zip Homeless-Life
+          echo "Prepared installable mod folder."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
-          name: Homeless-Life-0.4.1
-          path: ${{ runner.temp }}/Homeless-Life-0.4.1.zip
+          name: Homeless-Life-0.4.2
+          path: ${{ runner.temp }}/Homeless-Life/
           if-no-files-found: error
