@@ -59,7 +59,7 @@ internal sealed class ModEntry : Mod
         if (!Context.IsWorldReady || Game1.activeClickableMenu != null)
             return;
 
-        string prompt = Helper.Data.ReadSaveData<bool>(QuarryPermanentKey)
+        string prompt = ReadBool(QuarryPermanentKey)
             ? "Ты уже приобрёл постоянное право жить в карьере. Чем ещё могу помочь?"
             : "Насчёт карьера? Могу предложить временную аренду или постоянное место для жизни.";
 
@@ -100,11 +100,11 @@ internal sealed class ModEntry : Mod
 
         EnforceToolRules();
 
-        bool hasStarted = Helper.Data.ReadSaveData<bool>(StartedKey);
+        bool hasStarted = ReadBool(StartedKey);
         if (Config.StartAtLinusTent && !hasStarted)
         {
             Game1.warpFarmer("Mountain", Config.SpawnTileX, Config.SpawnTileY, false);
-            Helper.Data.WriteSaveData(StartedKey, true);
+            WriteBool(StartedKey, true);
             Monitor.Log("New Homeless Life save: moved the player to the Mountain near Linus's tent.", LogLevel.Info);
         }
 
@@ -170,11 +170,22 @@ internal sealed class ModEntry : Mod
         }
     }
 
+
+    private sealed class SaveValue<T>
+    {
+        public T? Value { get; set; }
+    }
+
+    private bool ReadBool(string key) => Helper.Data.ReadSaveData<SaveValue<bool>>(key)?.Value ?? false;
+    private int ReadInt(string key) => Helper.Data.ReadSaveData<SaveValue<int>>(key)?.Value ?? 0;
+    private void WriteBool(string key, bool value) => Helper.Data.WriteSaveData(key, new SaveValue<bool> { Value = value });
+    private void WriteInt(string key, int value) => Helper.Data.WriteSaveData(key, new SaveValue<int> { Value = value });
+
     private bool IsAtClintShop() => Game1.currentLocation?.NameOrUniqueName == "Blacksmith";
 
     private void RentQuarry()
     {
-        if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
+        if (ReadBool(QuarryPermanentKey))
         {
             Game1.drawObjectDialogue("Карьер уже принадлежит тебе навсегда.");
             return;
@@ -186,18 +197,18 @@ internal sealed class ModEntry : Mod
             return;
         }
 
-        int currentExpiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
+        int currentExpiry = ReadInt(QuarryExpiryKey);
         int newExpiry = Math.Max(currentExpiry, Game1.Date.TotalDays) + QuarryRentalDays;
 
         Game1.player.Money -= QuarryRentalPrice;
-        Helper.Data.WriteSaveData(QuarryExpiryKey, newExpiry);
+        WriteInt(QuarryExpiryKey, newExpiry);
         Game1.drawObjectDialogue("Договорились. Карьер в твоём распоряжении на 7 дней.");
         Monitor.Log($"Quarry rented until game day {newExpiry}.", LogLevel.Info);
     }
 
     private void BuyQuarryResidence()
     {
-        if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
+        if (ReadBool(QuarryPermanentKey))
         {
             Game1.drawObjectDialogue("Ты уже приобрёл постоянное право жить в карьере.");
             return;
@@ -210,21 +221,21 @@ internal sealed class ModEntry : Mod
         }
 
         Game1.player.Money -= QuarryPermanentPrice;
-        Helper.Data.WriteSaveData(QuarryPermanentKey, true);
-        Helper.Data.WriteSaveData(QuarryExpiryKey, 0);
+        WriteBool(QuarryPermanentKey, true);
+        WriteInt(QuarryExpiryKey, 0);
         Game1.drawObjectDialogue("Сделка заключена. Право жить в карьере теперь твоё навсегда.");
         Monitor.Log("Permanent quarry residence purchased.", LogLevel.Info);
     }
 
     private void ShowQuarryStatus()
     {
-        if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
+        if (ReadBool(QuarryPermanentKey))
         {
             Game1.drawObjectDialogue("У тебя постоянное право жить в карьере.");
             return;
         }
 
-        int expiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
+        int expiry = ReadInt(QuarryExpiryKey);
         int daysLeft = Math.Max(0, expiry - Game1.Date.TotalDays);
         Game1.drawObjectDialogue(daysLeft > 0
             ? $"Аренда карьера действует ещё {daysLeft} дн."
@@ -259,13 +270,13 @@ internal sealed class ModEntry : Mod
 
     private void UpdateQuarryRentalExpiry()
     {
-        if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
+        if (ReadBool(QuarryPermanentKey))
             return;
 
-        int expiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
+        int expiry = ReadInt(QuarryExpiryKey);
         if (expiry > 0 && Game1.Date.TotalDays >= expiry)
         {
-            Helper.Data.WriteSaveData(QuarryExpiryKey, 0);
+            WriteInt(QuarryExpiryKey, 0);
             Game1.addHUDMessage(new HUDMessage("Срок аренды карьера закончился.", HUDMessage.error_type));
             Monitor.Log("Quarry rental expired.", LogLevel.Info);
         }
@@ -273,8 +284,8 @@ internal sealed class ModEntry : Mod
 
     private void OnStatusCommand(string command, string[] args)
     {
-        int expiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
-        bool permanent = Helper.Data.ReadSaveData<bool>(QuarryPermanentKey);
+        int expiry = ReadInt(QuarryExpiryKey);
+        bool permanent = ReadBool(QuarryPermanentKey);
         string quarry = permanent ? "permanent" : expiry > Game1.Date.TotalDays ? $"rented until day {expiry}" : "not rented";
         Monitor.Log($"Homeless Life 0.4.0 — farm access restriction and tool rules enabled; quarry: {quarry}.", LogLevel.Info);
     }
