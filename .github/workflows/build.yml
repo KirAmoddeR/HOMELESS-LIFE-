@@ -1,4 +1,4 @@
-name: Validate Homeless Life
+name: Build Homeless Life
 
 on:
   push:
@@ -8,10 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
-    env:
-      GAME_PATH: ${{ vars.STARDEW_VALLEY_GAME_PATH }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -21,10 +19,22 @@ jobs:
         with:
           dotnet-version: 6.0.x
 
-      - name: Restore project dependencies
-        run: dotnet restore HomelessLife/HomelessLife.csproj
+      - name: Extract Android game and SMAPI references
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f HomelessLife_BuildPrep.zip
+          mkdir -p "$RUNNER_TEMP/homelesslife-buildprep"
+          unzip -q HomelessLife_BuildPrep.zip -d "$RUNNER_TEMP/homelesslife-buildprep"
+          REFS_DIR="$(find "$RUNNER_TEMP/homelesslife-buildprep" -type d -name refs -print -quit)"
+          test -n "$REFS_DIR"
+          test -f "$REFS_DIR/game/StardewValley.dll"
+          test -f "$REFS_DIR/smapi-api/StardewModdingAPI.dll"
+          rm -rf HomelessLife/refs
+          cp -R "$REFS_DIR" HomelessLife/refs
+          echo "Android reference assemblies copied. Existing source files were left unchanged."
 
-      - name: Validate project metadata
+      - name: Validate project metadata and references
         run: |
           python3 - <<'PY'
           import json
@@ -34,41 +44,45 @@ jobs:
           root = Path(".")
           manifest = json.loads((root / "HomelessLife/manifest.json").read_text(encoding="utf-8"))
           project = ET.parse(root / "HomelessLife/HomelessLife.csproj").getroot()
-
           required = [
               "HomelessLife/ModEntry.cs",
               "HomelessLife/ModConfig.cs",
               "HomelessLife/HomelessLife.csproj",
               "HomelessLife/manifest.json",
+              "HomelessLife/refs/game/StardewValley.dll",
+              "HomelessLife/refs/smapi-api/StardewModdingAPI.dll",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           if missing:
               raise SystemExit("Missing required files: " + ", ".join(missing))
-
           if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
               raise SystemExit("Unexpected SMAPI UniqueID")
           if manifest.get("Version") != "0.4.1":
               raise SystemExit("Manifest version mismatch")
-          if project.findtext("./PropertyGroup/EnableHarmony") != "true":
-              raise SystemExit("Harmony reference must be enabled")
-
-          print("Project XML, manifest JSON, required files, and Harmony build setting are valid.")
+          if project.findtext("./PropertyGroup/TargetFramework") != "net6.0":
+              raise SystemExit("Unexpected target framework")
+          print("Manifest, project XML, source files, and Android reference assemblies are present.")
           PY
 
-      - name: Compile mod when game assemblies are configured
-        if: env.GAME_PATH != ''
-        run: dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore -p:GamePath="$GAME_PATH"
+      - name: Restore project dependencies
+        run: dotnet restore HomelessLife/HomelessLife.csproj
 
-      - name: Explain skipped game build
-        if: env.GAME_PATH == ''
+      - name: Compile Homeless Life DLL
+        run: dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore
+
+      - name: Package SMAPI mod
+        shell: bash
         run: |
-          echo "::warning::DLL compilation skipped. Set the repository Actions variable STARDEW_VALLEY_GAME_PATH to a Stardew Valley installation directory containing the game assemblies."
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/Homeless-Life"
+          cp HomelessLife/bin/Release/net6.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/"
+          cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/"
+          cd "$RUNNER_TEMP"
+          zip -qr Homeless-Life-0.4.1.zip Homeless-Life
 
       - name: Upload compiled mod
-        if: success() && env.GAME_PATH != ''
         uses: actions/upload-artifact@v4
         with:
           name: Homeless-Life-0.4.1
-          path: |
-            HomelessLife/bin/Release/**
+          path: ${{ runner.temp }}/Homeless-Life-0.4.1.zip
           if-no-files-found: error
