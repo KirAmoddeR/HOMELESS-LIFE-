@@ -2,34 +2,36 @@
 
 Stardew Valley SMAPI mod project targeting the 1.6 generation.
 
-## Version 0.3.0 source features
+## Version 0.4.0
 
-- First-load spawn on the Mountain map near Linus's tent (default tile 31, 21; configurable).
-- Redirects warps into Farm and FarmHouse back to the Mountain.
-- Removes tools other than the hoe and scythe from the inventory.
-- Re-checks the tool restriction every 60 game ticks.
-- Saves quarry rental and permanent-residence state per save.
-- Quarry rental: 2,500g for seven in-game days.
-- Permanent quarry residence: 500,000g.
+- Start new saves on the Mountain near Linus's tent (default tile 31, 21; configurable).
+- Redirect warps into Farm and FarmHouse back to the Mountain.
+- Remove tools other than the hoe and scythe from the player's inventory.
+- Re-check the tool restriction every 60 game ticks.
+- Tap/interact with Clint inside the Blacksmith to open the quarry contract dialogue.
+- Rent the quarry for 2,500g for seven in-game days.
+- Purchase permanent quarry residence for 500,000g.
+- Rental and permanent purchase state are saved per save file.
 - Rental expiry is checked at save load and each new day.
 
-## Quarry commands (temporary interface)
+## Clint's quarry dialogue
 
-The purchase commands currently require the player to be inside the Blacksmith location:
-- `homelesslife_rent_quarry` — pay 2,500g and rent for seven days.
-- `homelesslife_buy_quarry_home` — pay 500,000g for permanent quarry residence.
-- `homelesslife_quarry` — print rental status.
-- `homelesslife_status` — print overall mod status.
+Inside the Blacksmith, interact with Clint using the normal touch/tap control. The dialogue offers:
+- Rent quarry — 2,500g / 7 days.
+- Permanent residence — 500,000g.
+- Check current contract status.
+- Leave without buying.
 
-These are SMAPI console commands, not yet a custom dialogue/shop interaction with Clint. Use the SMAPI console to run them while inside the Blacksmith.
+The console commands remain available as fallback:
+- `homelesslife_rent_quarry`
+- `homelesslife_buy_quarry_home`
+- `homelesslife_quarry`
+- `homelesslife_status`
 
-## Not implemented yet
+## Important limitations
 
-- A custom Clint dialogue and purchase menu.
-- Physical shelter/bed placement and a safe quarry sleeping/respawn point.
-- Full prevention of farmhouse construction/Carpenter purchases (the current code blocks entering Farm/FarmHouse, but does not yet intercept every construction route).
-- NPC-specific hostile dialogue/reactions.
+The contract and ownership flag are implemented, but the quarry does not yet have a custom furnished shelter, bed, or dedicated sleep/respawn interaction. The normal farm and farmhouse entrances are blocked, but every carpenter/building route is not yet intercepted. NPC-specific hostile dialogue is not implemented.
 
 ## Compatibility and testing
 
-Targets .NET 6 and SMAPI 4.x for Stardew Valley 1.6. Android compatibility with Stardew Valley 1.6.15.3 has not yet been confirmed by compiling against the Android game assemblies and testing in-game. The GitHub Actions workflow validates project metadata; it skips compilation when the game installation isn't available on the runner.
+Targets .NET 6 and SMAPI 4.x for Stardew Valley 1.6. Android compatibility with Stardew Valley 1.6.15.3 still needs compilation against the matching Android SMAPI/game assemblies and in-game testing. GitHub Actions validates project metadata and skips compilation when the game installation is unavailable on the runner.
