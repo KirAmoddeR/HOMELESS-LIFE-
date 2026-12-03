@@ -1,8 +1,8 @@
 {
   "Name": "Homeless Life",
   "Author": "KirAmoddeR",
-  "Version": "0.1.0",
-  "Description": "A Stardew Valley survival challenge: start with nothing and live outside the usual farm life.",
+  "Version": "0.2.0",
+  "Description": "A Stardew Valley homeless survival challenge. Start near Linus's tent, stay off the farm, and keep only the hoe and scythe.",
   "UniqueID": "KirAmoddeR.HomelessLife",
   "EntryDll": "HomelessLife.dll",
   "MinimumApiVersion": "4.0.0"
