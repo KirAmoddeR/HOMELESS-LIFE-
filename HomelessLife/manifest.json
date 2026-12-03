@@ -1,0 +1,9 @@
+{
+  "Name": "Homeless Life",
+  "Author": "KirAmoddeR",
+  "Version": "0.1.0",
+  "Description": "A Stardew Valley survival challenge: start with nothing and live outside the usual farm life.",
+  "UniqueID": "KirAmoddeR.HomelessLife",
+  "EntryDll": "HomelessLife.dll",
+  "MinimumApiVersion": "4.0.0"
+}
