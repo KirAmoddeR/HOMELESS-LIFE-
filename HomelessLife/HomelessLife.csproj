@@ -3,7 +3,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <RootNamespace>HomelessLife</RootNamespace>
     <AssemblyName>HomelessLife</AssemblyName>
-    <Version>0.4.2</Version>
+    <Version>0.4.3</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
