@@ -1,4 +1,4 @@
-name: Build Homeless Life
+name: Validate Homeless Life
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -19,8 +19,41 @@ jobs:
         with:
           dotnet-version: 6.0.x
 
-      - name: Restore dependencies
+      - name: Restore project dependencies
         run: dotnet restore HomelessLife/HomelessLife.csproj
 
-      - name: Build mod
-        run: dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore
+      - name: Validate project metadata
+        run: |
+          python3 - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path(".")
+          manifest = json.loads((root / "HomelessLife/manifest.json").read_text(encoding="utf-8"))
+          ET.parse(root / "HomelessLife/HomelessLife.csproj")
+
+          required = [
+              "HomelessLife/ModEntry.cs",
+              "HomelessLife/ModConfig.cs",
+              "HomelessLife/HomelessLife.csproj",
+              "HomelessLife/manifest.json",
+          ]
+          missing = [path for path in required if not (root / path).is_file()]
+          if missing:
+              raise SystemExit("Missing required files: " + ", ".join(missing))
+
+          if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
+              raise SystemExit("Unexpected SMAPI UniqueID")
+
+          print("Project XML, manifest JSON, and required source files are valid.")
+          PY
+
+      - name: Compile mod when the game assemblies are available
+        shell: bash
+        run: |
+          if [ -n "${STARDewValley_GAME_PATH:-}" ] && [ -d "${STARDewValley_GAME_PATH}" ]; then
+            dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore -p:GamePath="${STARDewValley_GAME_PATH}"
+          else
+            echo "::warning::Compilation skipped: GitHub runner has no Stardew Valley game installation. The project must be compiled against the target game's SMAPI/game assemblies."
+          fi
