@@ -2,7 +2,7 @@
 
 Stardew Valley SMAPI mod project targeting the 1.6 generation.
 
-## Version 0.4.1
+## Version 0.4.2
 
 - Start new saves on the Mountain near Linus's tent (default tile 31, 21; configurable).
 - Redirect warps into Farm and FarmHouse back to the Mountain.
@@ -12,7 +12,7 @@ Stardew Valley SMAPI mod project targeting the 1.6 generation.
 - Rent the quarry for 2,500g for seven in-game days.
 - Purchase permanent quarry residence for 500,000g.
 - Rental and permanent purchase state are saved per save file.
-- Rental expiry is checked at save load and each new day.
+- Rental expiry is checked at save load and each new day.\n- After expiry, Clint offers a clear Pay / Leave renewal choice; returning later still allows renewal.\n- Expired renters are redirected out of the Quarry until they renew or purchase permanent residence.
 - Enable the Harmony build reference required by the Clint interaction patch.
 
 ## Clint's quarry dialogue
@@ -31,12 +31,12 @@ The console commands remain available as fallback:
 
 ## Important limitations
 
-The contract and ownership flag are implemented, but the quarry does not yet have a custom furnished shelter, bed, or dedicated sleep/respawn interaction. The normal farm and farmhouse entrances are blocked, but every carpenter/building route is not yet intercepted. NPC-specific hostile dialogue is not implemented.
+The rental/eviction contract and permanent-residence flag are implemented. A custom furnished shelter, bed, and dedicated sleep/respawn interaction are not yet implemented. Every carpenter/building route is not yet intercepted. NPC-specific hostile dialogue and planting/building outside the farm are not yet implemented.
 
 ## Build and compatibility
 
-The project targets .NET 6 and uses Pathoschild.Stardew.ModBuildConfig 4.4.0. The build requires a local Stardew Valley installation because the game and SMAPI assemblies are not distributed through the project.
+The project targets .NET 9 and compiles against the Android game and SMAPI reference assemblies supplied in `HomelessLife_BuildPrep.zip`.
 
-For GitHub Actions compilation, configure the repository Actions variable `STARDEW_VALLEY_GAME_PATH` to a game installation directory accessible to the runner. The workflow then compiles the mod and uploads a build artifact. Without that variable, it only validates project metadata and restores NuGet dependencies.
+GitHub Actions restores dependencies, compiles the DLL, and uploads the mod folder as a downloadable artifact.
 
 Android Stardew Valley 1.6.15.3 compatibility still requires compilation against the matching Android SMAPI/game assemblies and an in-game test. The Android SMAPI port is experimental, and PC compilation alone would not prove Android compatibility.
