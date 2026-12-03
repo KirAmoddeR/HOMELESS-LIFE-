@@ -195,6 +195,13 @@ internal sealed class ModEntry : Mod
                 if (string.IsNullOrEmpty(locationName))
                     return;
 
+                if (locationName == "Quarry" && !ReadBool(QuarryPermanentKey)
+                    && ReadInt(QuarryExpiryKey) <= Game1.Date.TotalDays)
+                {
+                    Game1.drawObjectDialogue("Сначала арендуй карьер у Клинта. Строить там можно только во время действующей аренды или после покупки постоянного проживания.");
+                    return;
+                }
+
                 GameLocation target = Game1.getLocationFromName(locationName);
                 if (target is null || !IsOutdoorPlantingLocation(target))
                 {
