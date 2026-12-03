@@ -1,6 +1,8 @@
+using HarmonyLib;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Tools;
 
 namespace HomelessLife;
@@ -14,11 +16,13 @@ internal sealed class ModEntry : Mod
     private const int QuarryPermanentPrice = 500000;
     private const int QuarryRentalDays = 7;
 
+    private static ModEntry? Instance;
     private ModConfig Config = new();
     private bool _redirectingFarmWarp;
 
     public override void Entry(IModHelper helper)
     {
+        Instance = this;
         Config = helper.ReadConfig<ModConfig>();
 
         helper.Events.GameLoop.SaveLoaded += OnSaveLoaded;
@@ -26,12 +30,67 @@ internal sealed class ModEntry : Mod
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         helper.Events.Player.Warped += OnPlayerWarped;
 
+        var harmony = new Harmony(ModManifest.UniqueID);
+        harmony.Patch(
+            original: AccessTools.Method(typeof(NPC), nameof(NPC.checkAction)),
+            prefix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPrefix))
+        );
+
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
-        helper.ConsoleCommands.Add("homelesslife_rent_quarry", "Rent the quarry for seven days (use while inside Clint's Blacksmith).", OnRentQuarryCommand);
-        helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (use while inside Clint's Blacksmith).", OnBuyQuarryCommand);
+        helper.ConsoleCommands.Add("homelesslife_rent_quarry", "Rent the quarry for seven days (backup console command).", OnRentQuarryCommand);
+        helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.3.0 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.4.0 loaded.", LogLevel.Info);
+    }
+
+    private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
+    {
+        if (Instance is null || __instance.Name != "Clint" || l.NameOrUniqueName != "Blacksmith" || !Context.IsMainPlayer)
+            return true;
+
+        Instance.OpenClintQuarryMenu(__instance);
+        __result = true;
+        return false;
+    }
+
+    private void OpenClintQuarryMenu(NPC clint)
+    {
+        if (!Context.IsWorldReady || Game1.activeClickableMenu != null)
+            return;
+
+        string prompt = Helper.Data.ReadSaveData<bool>(QuarryPermanentKey)
+            ? "Ты уже приобрёл постоянное право жить в карьере. Чем ещё могу помочь?"
+            : "Насчёт карьера? Могу предложить временную аренду или постоянное место для жизни.";
+
+        Response[] responses =
+        {
+            new("HL_Quarry_Rent", "Арендовать карьер — 2 500 з. / 7 дней"),
+            new("HL_Quarry_Buy", "Постоянное проживание — 500 000 з."),
+            new("HL_Quarry_Status", "Проверить срок аренды"),
+            new("HL_Quarry_Leave", "Ничего, спасибо")
+        };
+
+        Game1.currentLocation.createQuestionDialogue(
+            prompt,
+            responses,
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                switch (answer)
+                {
+                    case "HL_Quarry_Rent":
+                        RentQuarry();
+                        break;
+                    case "HL_Quarry_Buy":
+                        BuyQuarryResidence();
+                        break;
+                    case "HL_Quarry_Status":
+                        ShowQuarryStatus();
+                        break;
+                }
+            }),
+            clint
+        );
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -111,31 +170,19 @@ internal sealed class ModEntry : Mod
         }
     }
 
-    private bool IsAtClintShop()
+    private bool IsAtClintShop() => Game1.currentLocation?.NameOrUniqueName == "Blacksmith";
+
+    private void RentQuarry()
     {
-        return Game1.currentLocation?.NameOrUniqueName == "Blacksmith";
-    }
-
-    private void OnRentQuarryCommand(string command, string[] args)
-    {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer)
-            return;
-
-        if (!IsAtClintShop())
-        {
-            Game1.addHUDMessage(new HUDMessage("Для аренды нужно находиться внутри кузницы Клинта.", HUDMessage.error_type));
-            return;
-        }
-
         if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
         {
-            Game1.addHUDMessage(new HUDMessage("Карьер уже принадлежит тебе навсегда.", HUDMessage.newQuest_type));
+            Game1.drawObjectDialogue("Карьер уже принадлежит тебе навсегда.");
             return;
         }
 
         if (Game1.player.Money < QuarryRentalPrice)
         {
-            Game1.addHUDMessage(new HUDMessage("Не хватает денег: аренда стоит 2 500 з.", HUDMessage.error_type));
+            Game1.drawObjectDialogue("Не хватает денег. Аренда стоит 2 500 з.");
             return;
         }
 
@@ -144,57 +191,71 @@ internal sealed class ModEntry : Mod
 
         Game1.player.Money -= QuarryRentalPrice;
         Helper.Data.WriteSaveData(QuarryExpiryKey, newExpiry);
-        Game1.addHUDMessage(new HUDMessage("Ты арендовал карьер на 7 дней за 2 500 з.", HUDMessage.newQuest_type));
+        Game1.drawObjectDialogue("Договорились. Карьер в твоём распоряжении на 7 дней.");
         Monitor.Log($"Quarry rented until game day {newExpiry}.", LogLevel.Info);
     }
 
-    private void OnBuyQuarryCommand(string command, string[] args)
+    private void BuyQuarryResidence()
     {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer)
-            return;
-
-        if (!IsAtClintShop())
-        {
-            Game1.addHUDMessage(new HUDMessage("Постоянное проживание можно купить у Клинта в кузнице.", HUDMessage.error_type));
-            return;
-        }
-
         if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
         {
-            Game1.addHUDMessage(new HUDMessage("Карьер уже принадлежит тебе навсегда.", HUDMessage.newQuest_type));
+            Game1.drawObjectDialogue("Ты уже приобрёл постоянное право жить в карьере.");
             return;
         }
 
         if (Game1.player.Money < QuarryPermanentPrice)
         {
-            Game1.addHUDMessage(new HUDMessage("Не хватает денег: постоянное проживание стоит 500 000 з.", HUDMessage.error_type));
+            Game1.drawObjectDialogue("Не хватает денег. Постоянное проживание стоит 500 000 з.");
             return;
         }
 
         Game1.player.Money -= QuarryPermanentPrice;
         Helper.Data.WriteSaveData(QuarryPermanentKey, true);
         Helper.Data.WriteSaveData(QuarryExpiryKey, 0);
-        Game1.addHUDMessage(new HUDMessage("Ты приобрёл постоянное право жить в карьере.", HUDMessage.newQuest_type));
+        Game1.drawObjectDialogue("Сделка заключена. Право жить в карьере теперь твоё навсегда.");
         Monitor.Log("Permanent quarry residence purchased.", LogLevel.Info);
     }
 
-    private void OnQuarryStatusCommand(string command, string[] args)
+    private void ShowQuarryStatus()
     {
-        if (!Context.IsWorldReady)
-            return;
-
         if (Helper.Data.ReadSaveData<bool>(QuarryPermanentKey))
         {
-            Monitor.Log("Quarry residence: permanent.", LogLevel.Info);
+            Game1.drawObjectDialogue("У тебя постоянное право жить в карьере.");
             return;
         }
 
         int expiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
         int daysLeft = Math.Max(0, expiry - Game1.Date.TotalDays);
-        Monitor.Log(daysLeft > 0
-            ? $"Quarry rental active. Days remaining: {daysLeft}."
-            : "No active quarry rental.", LogLevel.Info);
+        Game1.drawObjectDialogue(daysLeft > 0
+            ? $"Аренда карьера действует ещё {daysLeft} дн."
+            : "Сейчас у тебя нет действующей аренды карьера.");
     }
+
+    private void OnRentQuarryCommand(string command, string[] args)
+    {
+        if (!Context.IsWorldReady || !Context.IsMainPlayer)
+            return;
+        if (!IsAtClintShop())
+        {
+            Game1.addHUDMessage(new HUDMessage("Для аренды нужно находиться внутри кузницы Клинта.", HUDMessage.error_type));
+            return;
+        }
+        RentQuarry();
+    }
+
+    private void OnBuyQuarryCommand(string command, string[] args)
+    {
+        if (!Context.IsWorldReady || !Context.IsMainPlayer)
+            return;
+        if (!IsAtClintShop())
+        {
+            Game1.addHUDMessage(new HUDMessage("Покупку можно оформить внутри кузницы Клинта.", HUDMessage.error_type));
+            return;
+        }
+        BuyQuarryResidence();
+    }
+
+    private void OnQuarryStatusCommand(string command, string[] args) => ShowQuarryStatus();
 
     private void UpdateQuarryRentalExpiry()
     {
@@ -215,10 +276,6 @@ internal sealed class ModEntry : Mod
         int expiry = Helper.Data.ReadSaveData<int>(QuarryExpiryKey);
         bool permanent = Helper.Data.ReadSaveData<bool>(QuarryPermanentKey);
         string quarry = permanent ? "permanent" : expiry > Game1.Date.TotalDays ? $"rented until day {expiry}" : "not rented";
-
-        Monitor.Log(
-            $"Homeless Life 0.3.0 — farm access restriction and tool rules enabled; quarry: {quarry}.",
-            LogLevel.Info
-        );
+        Monitor.Log($"Homeless Life 0.4.0 — farm access restriction and tool rules enabled; quarry: {quarry}.", LogLevel.Info);
     }
 }
