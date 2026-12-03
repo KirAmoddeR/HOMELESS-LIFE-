@@ -47,10 +47,33 @@ internal sealed class ModEntry : Mod
 
     private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
     {
-        if (Instance is null || __instance.Name != "Clint" || l.NameOrUniqueName != "Blacksmith" || !Context.IsMainPlayer)
+        if (Instance is null || !Context.IsMainPlayer)
             return true;
 
-        Instance.OpenClintQuarryMenu(__instance);
+        if (__instance.Name == "Clint" && l.NameOrUniqueName == "Blacksmith")
+        {
+            Instance.OpenClintQuarryMenu(__instance);
+            __result = true;
+            return false;
+        }
+
+        if (who.ActiveObject != null || Game1.CurrentEvent != null || Game1.activeClickableMenu != null)
+            return true;
+
+        if (Game1.random.NextDouble() >= 0.35)
+            return true;
+
+        string[] hostileLines =
+        {
+            "Не стой рядом. Мне и без тебя хватает проблем.",
+            "Тебе здесь не рады. Найди себе другое место.",
+            "Опять ты? У меня нет для тебя ни времени, ни денег.",
+            "Сначала найди нормальный дом, а потом разговаривай со мной.",
+            "Не думай, что кто-то обязан тебе помогать."
+        };
+        string line = hostileLines[Game1.random.Next(hostileLines.Length)];
+        __instance.CurrentDialogue.Push(new Dialogue(__instance, null, line));
+        Game1.drawDialogue(__instance);
         __result = true;
         return false;
     }
