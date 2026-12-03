@@ -70,6 +70,13 @@ internal sealed class ModEntry : Mod
         if (who.ActiveObject != null || Game1.CurrentEvent != null || Game1.activeClickableMenu != null)
             return true;
 
+        if (__instance.Name == "Robin" && l.NameOrUniqueName == "CarpenterShop")
+        {
+            Instance.OpenOutdoorBuildingMenu(__instance);
+            __result = true;
+            return false;
+        }
+
         if (Game1.random.NextDouble() >= 0.35)
             return true;
 
@@ -155,6 +162,48 @@ internal sealed class ModEntry : Mod
     {
         int expiry = ReadInt(QuarryExpiryKey);
         return expiry > 0 && Game1.Date.TotalDays >= expiry;
+    }
+
+
+    private void OpenOutdoorBuildingMenu(NPC robin)
+    {
+        Response[] responses =
+        {
+            new("HL_Build_Beach", "Пляж"),
+            new("HL_Build_Mountain", "Горы"),
+            new("HL_Build_Forest", "Лес"),
+            new("HL_Build_Town", "Город"),
+            new("HL_Build_Cancel", "Отмена")
+        };
+
+        Game1.currentLocation.createQuestionDialogue(
+            "Где хочешь построить здание? Выбери место. Ферма недоступна.",
+            responses,
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                string locationName = answer switch
+                {
+                    "HL_Build_Beach" => "Beach",
+                    "HL_Build_Mountain" => "Mountain",
+                    "HL_Build_Forest" => "Forest",
+                    "HL_Build_Town" => "Town",
+                    _ => ""
+                };
+
+                if (string.IsNullOrEmpty(locationName))
+                    return;
+
+                GameLocation target = Game1.getLocationFromName(locationName);
+                if (!IsOutdoorPlantingLocation(target))
+                {
+                    Game1.drawObjectDialogue("Это место недоступно для строительства.");
+                    return;
+                }
+
+                Game1.activeClickableMenu = new CarpenterMenu("Robin", target);
+            }),
+            robin
+        );
     }
 
     private static bool IsOutdoorPlantingLocation(GameLocation location)
