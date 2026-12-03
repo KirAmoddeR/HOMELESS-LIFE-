@@ -1,7 +1,7 @@
 {
   "Name": "Homeless Life",
   "Author": "KirAmoddeR",
-  "Version": "0.4.0",
+  "Version": "0.4.1",
   "Description": "A homeless survival challenge with restricted tools, no farm access, and quarry residence contracts with Clint.",
   "UniqueID": "KirAmoddeR.HomelessLife",
   "EntryDll": "HomelessLife.dll",
