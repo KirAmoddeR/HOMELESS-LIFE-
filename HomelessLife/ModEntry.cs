@@ -36,6 +36,16 @@ internal sealed class ModEntry : Mod
             original: AccessTools.Method(typeof(NPC), nameof(NPC.checkAction)),
             prefix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPrefix))
         );
+        harmony.Patch(
+            original: AccessTools.Method(typeof(GameLocation), nameof(GameLocation.CheckItemPlantRules),
+                new[] { typeof(string), typeof(bool), typeof(bool), typeof(string).MakeByRefType() }),
+            postfix: new HarmonyMethod(typeof(ModEntry), nameof(AllowOutdoorPlantingPostfix))
+        );
+        harmony.Patch(
+            original: AccessTools.Method(typeof(GameLocation), nameof(GameLocation.doesTileHaveProperty),
+                new[] { typeof(int), typeof(int), typeof(string), typeof(string), typeof(bool) }),
+            postfix: new HarmonyMethod(typeof(ModEntry), nameof(MakeOutdoorTilesDiggablePostfix))
+        );
 
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
         helper.ConsoleCommands.Add("homelesslife_rent_quarry", "Rent the quarry for seven days (backup console command).", OnRentQuarryCommand);
@@ -146,6 +156,51 @@ internal sealed class ModEntry : Mod
         int expiry = ReadInt(QuarryExpiryKey);
         return expiry > 0 && Game1.Date.TotalDays >= expiry;
     }
+
+    private static bool IsOutdoorPlantingLocation(GameLocation location)
+    {
+        if (!location.IsOutdoors || location.IsFarm)
+            return false;
+
+        return location.NameOrUniqueName is "Beach" or "Mountain" or "Forest" or "Town"
+            or "BusStop" or "Railroad" or "Backwoods" or "Woods"
+            or "IslandSouth" or "IslandWest" or "IslandNorth";
+    }
+
+    private static void AllowOutdoorPlantingPostfix(
+        GameLocation __instance,
+        string itemId,
+        bool isGardenPot,
+        bool defaultAllowed,
+        ref string deniedMessage,
+        ref bool __result)
+    {
+        if (!__result && IsOutdoorPlantingLocation(__instance))
+        {
+            __result = true;
+            deniedMessage = null;
+        }
+    }
+
+    private static void MakeOutdoorTilesDiggablePostfix(
+        GameLocation __instance,
+        int xTile,
+        int yTile,
+        string propertyName,
+        string layerName,
+        ref string __result)
+    {
+        if (__result != null || propertyName != "Diggable" || layerName != "Back"
+            || !IsOutdoorPlantingLocation(__instance)
+            || __instance.getTileIndexAt(xTile, yTile, "Back") < 0
+            || __instance.isWaterTile(xTile, yTile))
+            return;
+
+        string terrainType = __instance.doesTileHaveProperty(xTile, yTile, "Type", "Back");
+        if (terrainType != "Wood" && terrainType != "Stone")
+            __result = "T";
+    }
+
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
     {
         if (!Context.IsWorldReady || !Context.IsMainPlayer)
