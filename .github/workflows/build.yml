@@ -17,7 +17,7 @@ jobs:
       - name: Install .NET 6 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 9.0.x
 
       - name: Extract Android game and SMAPI references
         shell: bash
@@ -59,7 +59,7 @@ jobs:
               raise SystemExit("Unexpected SMAPI UniqueID")
           if manifest.get("Version") != "0.4.1":
               raise SystemExit("Manifest version mismatch")
-          if project.findtext("./PropertyGroup/TargetFramework") != "net6.0":
+          if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
           print("Manifest, project XML, source files, and Android reference assemblies are present.")
           PY
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/Homeless-Life"
-          cp HomelessLife/bin/Release/net6.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/"
+          cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/"
           cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/"
           cd "$RUNNER_TEMP"
           zip -qr Homeless-Life-0.4.1.zip Homeless-Life
