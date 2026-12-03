@@ -151,6 +151,27 @@ internal sealed class ModEntry : Mod
 
         UpdateQuarryRentalExpiry();
         EnforceToolRules();
+        EvictPlayerIfQuarryLeaseExpired();
+    }
+
+    private void EvictPlayerIfQuarryLeaseExpired()
+    {
+        if (!ReadBool(QuarryPermanentKey)
+            && IsQuarryRentalExpired()
+            && Game1.currentLocation?.NameOrUniqueName == "Quarry"
+            && !_redirectingFarmWarp)
+        {
+            _redirectingFarmWarp = true;
+            try
+            {
+                Game1.warpFarmer("Mountain", Config.SpawnTileX, Config.SpawnTileY, false);
+                Game1.addHUDMessage(new HUDMessage("Срок аренды истёк. Ты выселен из карьера.", HUDMessage.error_type));
+            }
+            finally
+            {
+                _redirectingFarmWarp = false;
+            }
+        }
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
