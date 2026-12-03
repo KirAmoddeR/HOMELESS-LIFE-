@@ -194,7 +194,7 @@ internal sealed class ModEntry : Mod
                     return;
 
                 GameLocation target = Game1.getLocationFromName(locationName);
-                if (!IsOutdoorPlantingLocation(target))
+                if (target is null || !IsOutdoorPlantingLocation(target))
                 {
                     Game1.drawObjectDialogue("Это место недоступно для строительства.");
                     return;
