@@ -52,7 +52,7 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.4.2 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.4.3 loaded.", LogLevel.Info);
     }
 
     private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
