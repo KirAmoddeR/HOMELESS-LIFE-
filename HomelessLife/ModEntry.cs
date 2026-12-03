@@ -12,6 +12,7 @@ internal sealed class ModEntry : Mod
     private const string StartedKey = "homelesslife_started";
     private const string QuarryPermanentKey = "quarry_permanent";
     private const string QuarryExpiryKey = "quarry_rental_expiry";
+    private const string QuarryExpiryNoticeKey = "quarry_expiry_notice";
     private const int QuarryRentalPrice = 2500;
     private const int QuarryPermanentPrice = 500000;
     private const int QuarryRentalDays = 7;
@@ -41,7 +42,7 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.4.0 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.4.2 loaded.", LogLevel.Info);
     }
 
     private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
@@ -58,6 +59,12 @@ internal sealed class ModEntry : Mod
     {
         if (!Context.IsWorldReady || Game1.activeClickableMenu != null)
             return;
+
+        if (!ReadBool(QuarryPermanentKey) && IsQuarryRentalExpired())
+        {
+            OpenQuarryEvictionDialogue(clint);
+            return;
+        }
 
         string prompt = ReadBool(QuarryPermanentKey)
             ? "Ты уже приобрёл постоянное право жить в карьере. Чем ещё могу помочь?"
@@ -93,6 +100,29 @@ internal sealed class ModEntry : Mod
         );
     }
 
+    private void OpenQuarryEvictionDialogue(NPC clint)
+    {
+        Game1.currentLocation.createQuestionDialogue(
+            "Неделя закончилась. Договор истёк. Заплати 2 500 з. за следующие семь дней или освободи карьер. Если уйдёшь сейчас, сможешь вернуться и оплатить аренду позже.",
+            new[]
+            {
+                new Response("HL_Quarry_EvictionPay", "Заплатить — 2 500 з."),
+                new Response("HL_Quarry_EvictionLeave", "Уйти")
+            },
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                if (answer == "HL_Quarry_EvictionPay")
+                    RentQuarry();
+            }),
+            clint
+        );
+    }
+
+    private bool IsQuarryRentalExpired()
+    {
+        int expiry = ReadInt(QuarryExpiryKey);
+        return expiry > 0 && Game1.Date.TotalDays >= expiry;
+    }
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
     {
         if (!Context.IsWorldReady || !Context.IsMainPlayer)
@@ -137,14 +167,19 @@ internal sealed class ModEntry : Mod
             return;
 
         string destination = e.NewLocation.NameOrUniqueName;
-        if (destination != "Farm" && destination != "FarmHouse")
+        bool enteringBlockedFarm = Config.BlockFarmAccess && (destination == "Farm" || destination == "FarmHouse");
+        bool enteringExpiredQuarry = destination == "Quarry" && !ReadBool(QuarryPermanentKey) && IsQuarryRentalExpired();
+        if (!enteringBlockedFarm && !enteringExpiredQuarry)
             return;
 
         _redirectingFarmWarp = true;
         try
         {
             Game1.warpFarmer("Mountain", Config.SpawnTileX, Config.SpawnTileY, false);
-            Game1.addHUDMessage(new HUDMessage("Ты больше не живёшь на ферме.", HUDMessage.error_type));
+            string message = enteringBlockedFarm
+                ? "Ты больше не живёшь на ферме."
+                : "Срок аренды закончился. Сначала договорись с Клинтом о продлении.";
+            Game1.addHUDMessage(new HUDMessage(message, HUDMessage.error_type));
         }
         finally
         {
@@ -202,6 +237,7 @@ internal sealed class ModEntry : Mod
 
         Game1.player.Money -= QuarryRentalPrice;
         WriteInt(QuarryExpiryKey, newExpiry);
+        WriteBool(QuarryExpiryNoticeKey, false);
         Game1.drawObjectDialogue("Договорились. Карьер в твоём распоряжении на 7 дней.");
         Monitor.Log($"Quarry rented until game day {newExpiry}.", LogLevel.Info);
     }
@@ -274,11 +310,11 @@ internal sealed class ModEntry : Mod
             return;
 
         int expiry = ReadInt(QuarryExpiryKey);
-        if (expiry > 0 && Game1.Date.TotalDays >= expiry)
+        if (expiry > 0 && Game1.Date.TotalDays >= expiry && !ReadBool(QuarryExpiryNoticeKey))
         {
-            WriteInt(QuarryExpiryKey, 0);
-            Game1.addHUDMessage(new HUDMessage("Срок аренды карьера закончился.", HUDMessage.error_type));
-            Monitor.Log("Quarry rental expired.", LogLevel.Info);
+            WriteBool(QuarryExpiryNoticeKey, true);
+            Game1.addHUDMessage(new HUDMessage("Срок аренды карьера закончился. Клинт требует оплатить продление или освободить жильё.", HUDMessage.error_type));
+            Monitor.Log("Quarry rental expired; renewal is available from Clint.", LogLevel.Info);
         }
     }
 
