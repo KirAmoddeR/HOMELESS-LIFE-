@@ -56,7 +56,7 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.4.3 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.6.0 loaded.", LogLevel.Info);
     }
 
     private static void ClintCheckActionPostfix(NPC __instance, Farmer who, GameLocation l, bool __result)
@@ -353,19 +353,35 @@ internal sealed class ModEntry : Mod
             return;
 
         string destination = e.NewLocation.NameOrUniqueName;
-        bool enteringBlockedFarm = Config.BlockFarmAccess && (destination == "Farm" || destination == "FarmHouse");
-        bool enteringExpiredQuarry = destination == "Quarry" && !ReadBool(QuarryPermanentKey) && IsQuarryRentalExpired();
-        if (!enteringBlockedFarm && !enteringExpiredQuarry)
+        bool enteringUnownedFarm = Config.BlockFarmAccess
+            && !ReadBool("farm_purchased")
+            && (destination == "Farm" || destination == "FarmHouse");
+
+        // The homeless-start rule now warns the player without teleporting them away.
+        if (enteringUnownedFarm)
+        {
+            Game1.addHUDMessage(new HUDMessage(
+                "Это частная собственность, вам туда нельзя.",
+                HUDMessage.error_type
+            ));
+            return;
+        }
+
+        bool enteringExpiredQuarry = destination == "Quarry"
+            && !ReadBool(QuarryPermanentKey)
+            && IsQuarryRentalExpired();
+
+        if (!enteringExpiredQuarry)
             return;
 
         _redirectingFarmWarp = true;
         try
         {
             Game1.warpFarmer("Mountain", Config.SpawnTileX, Config.SpawnTileY, false);
-            string message = enteringBlockedFarm
-                ? "Ты больше не живёшь на ферме."
-                : "Срок аренды закончился. Сначала договорись с Клинтом о продлении.";
-            Game1.addHUDMessage(new HUDMessage(message, HUDMessage.error_type));
+            Game1.addHUDMessage(new HUDMessage(
+                "Срок аренды закончился. Сначала договорись с Клинтом о продлении.",
+                HUDMessage.error_type
+            ));
         }
         finally
         {
