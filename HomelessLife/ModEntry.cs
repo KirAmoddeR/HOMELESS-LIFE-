@@ -12,6 +12,7 @@ internal sealed class ModEntry : Mod
     private const string StartedKey = "homelesslife_started";
     private const string LinusIntroKey = "linus_intro_seen";
     private const string LinusOfferAcceptedKey = "linus_offer_accepted";
+    private const string LinusFirstNightKey = "linus_first_night_seen";
     private const string FarmPurchasedKey = "farm_purchased";
     private const string OddJobDayKey = "odd_job_day";
     private const string OddJobCompletedKey = "odd_job_completed";
@@ -33,6 +34,7 @@ internal sealed class ModEntry : Mod
     private ModConfig Config = new();
     private bool _redirectingFarmWarp;
     private Event? _activeLinusIntroEvent;
+    private Event? _activeLinusNightEvent;
 
     public override void Entry(IModHelper helper)
     {
@@ -230,6 +232,48 @@ internal sealed class ModEntry : Mod
             }),
             linus
         );
+    }
+
+
+    private void TryStartLinusFirstNightEvent()
+    {
+        if (!ReadBool(LinusOfferAcceptedKey) || ReadBool(LinusFirstNightKey)
+            || _activeLinusNightEvent is not null || Game1.eventUp
+            || Game1.activeClickableMenu is not null
+            || Game1.timeOfDay < 2200
+            || Game1.currentLocation?.NameOrUniqueName != "Mountain")
+            return;
+
+        NPC? linus = Game1.getCharacterFromName("Linus");
+        if (linus is null)
+            return;
+
+        // First-night vignette at Linus's campsite. This is a staged scene,
+        // not a forced sleep or a change to the game's clock.
+        string script =
+            "none/31 21/farmer 30 21 2 Linus 32 21 0/" +
+            "speak Linus \"Палатка небольшая, но здесь можно укрыться от ветра. Располагайся у входа.\"/" +
+            "pause 700/" +
+            "speak Linus \"Я оставлю тебе одеяло. Не стесняйся — сегодня тебе не придётся спать под открытым небом.\"/" +
+            "pause 900/" +
+            "fade 1000/pause 1200/fade 1000/" +
+            "speak Linus \"Ночь бывает долгой, но утро всё равно наступит. Отдыхай.\"";
+
+        Event night = new Event(script, "HL_Linus_FirstNight", Game1.currentLocation.NameOrUniqueName);
+        _activeLinusNightEvent = night;
+        Game1.currentLocation.currentEvent = night;
+        Game1.currentLocation.startEvent(night);
+        Monitor.Log("Started Linus's first-night campsite scene.", LogLevel.Info);
+    }
+
+    private void FinishLinusFirstNightEvent()
+    {
+        if (_activeLinusNightEvent is null || Game1.CurrentEvent is not null)
+            return;
+
+        _activeLinusNightEvent = null;
+        WriteBool(LinusFirstNightKey, true);
+        Monitor.Log("Completed Linus's first-night scene.", LogLevel.Info);
     }
 
     private void OpenFarmSaleSign()
@@ -598,6 +642,8 @@ internal sealed class ModEntry : Mod
 
         TryStartLinusIntroductionAtCamp();
         FinishLinusIntroductionEvent();
+        TryStartLinusFirstNightEvent();
+        FinishLinusFirstNightEvent();
         EnforceToolRules();
     }
 
