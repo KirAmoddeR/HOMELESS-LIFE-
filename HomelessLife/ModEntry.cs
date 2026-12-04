@@ -65,7 +65,7 @@ internal sealed class ModEntry : Mod
 
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
 
-        Monitor.Log("Homeless Life 0.8.1 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.8.2 loaded.", LogLevel.Info);
     }
 
     private static bool BlacksmithCounterActionPrefix(object[] __args)
@@ -405,8 +405,11 @@ internal sealed class ModEntry : Mod
 
     private bool IsQuarryRentalExpired()
     {
+        // No saved expiry means the player has never rented the Quarry.
+        // Treat that state as expired too, otherwise a fresh save can enter
+        // and use the Quarry without paying Clint.
         int expiry = ReadInt(QuarryExpiryKey);
-        return expiry > 0 && Game1.Date.TotalDays >= expiry;
+        return expiry <= Game1.Date.TotalDays;
     }
 
 
@@ -731,6 +734,6 @@ internal sealed class ModEntry : Mod
         int expiry = ReadInt(QuarryExpiryKey);
         bool permanent = ReadBool(QuarryPermanentKey);
         string quarry = permanent ? "permanent" : expiry > Game1.Date.TotalDays ? $"rented until day {expiry}" : "not rented";
-        Monitor.Log($"Homeless Life 0.8.1 — farm access restriction and hoe/scythe-only tool rules enabled; quarry: {quarry}.", LogLevel.Info);
+        Monitor.Log($"Homeless Life 0.8.2 — farm access restriction and hoe/scythe-only tool rules enabled; quarry: {quarry}.", LogLevel.Info);
     }
 }
