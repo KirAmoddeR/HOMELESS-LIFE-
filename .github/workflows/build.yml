@@ -32,7 +32,7 @@ jobs:
           test -f "$REFS_DIR/smapi-api/StardewModdingAPI.dll"
           rm -rf HomelessLife/refs
           cp -R "$REFS_DIR" HomelessLife/refs
-          echo "Android reference assemblies copied. Existing source files were left unchanged."
+          echo "Android reference assemblies copied."
 
       - name: Validate project metadata and references
         run: |
@@ -40,17 +40,17 @@ jobs:
           import json
           import xml.etree.ElementTree as ET
           from pathlib import Path
-
           root = Path(".")
           manifest = json.loads((root / "HomelessLife/manifest.json").read_text(encoding="utf-8"))
           project = ET.parse(root / "HomelessLife/HomelessLife.csproj").getroot()
           required = [
-              "HomelessLife/ModEntry.cs",
-              "HomelessLife/ModConfig.cs",
-              "HomelessLife/HomelessLife.csproj",
-              "HomelessLife/manifest.json",
+              "HomelessLife/ModEntry.cs", "HomelessLife/ModConfig.cs",
+              "HomelessLife/HomelessLife.csproj", "HomelessLife/manifest.json",
               "HomelessLife/refs/game/StardewValley.dll",
               "HomelessLife/refs/smapi-api/StardewModdingAPI.dll",
+              "[CP] Homeless Life House/manifest.json",
+              "[CP] Homeless Life House/content.json",
+              "[CP] Homeless Life House/assets/LinusHouse.png",
           ]
           missing = [path for path in required if not (root / path).is_file()]
           if missing:
@@ -60,12 +60,14 @@ jobs:
           version = manifest.get("Version")
           if not version:
               raise SystemExit("Manifest version is missing")
-          project_version = project.findtext("./PropertyGroup/Version")
-          if project_version != version:
+          if project.findtext("./PropertyGroup/Version") != version:
               raise SystemExit("Manifest and project version mismatch")
           if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
-          print("Manifest, project XML, source files, and Android reference assemblies are present.")
+          cp = json.loads((root / "[CP] Homeless Life House/content.json").read_text(encoding="utf-8"))
+          if any(change.get("Target") == "Maps/Mountain" for change in cp.get("Changes", [])):
+              raise SystemExit("The house pack must not create a separate exterior map/warp.")
+          print("Validated source, Content Patcher pack, and house art asset.")
           print("Build version:", version)
           Path("/tmp/homelesslife-version").write_text(version, encoding="utf-8")
           PY
@@ -76,31 +78,27 @@ jobs:
       - name: Compile Homeless Life DLL
         run: dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore
 
-      - name: Package SMAPI mod
+      - name: Package SMAPI mod and Content Patcher pack
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/package/HomelessLife"
           cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/package/HomelessLife/"
           cp HomelessLife/manifest.json "$RUNNER_TEMP/package/HomelessLife/"
-          mkdir -p "$RUNNER_TEMP/package/[CP] Homeless Life House"
-          cp "[CP] Homeless Life House/manifest.json" "$RUNNER_TEMP/package/[CP] Homeless Life House/"
-          cp "[CP] Homeless Life House/content.json" "$RUNNER_TEMP/package/[CP] Homeless Life House/"
+          cp -R "[CP] Homeless Life House" "$RUNNER_TEMP/package/"
           VERSION="$(cat /tmp/homelesslife-version)"
           ARCHIVE="$RUNNER_TEMP/Homeless-Life-$VERSION.zip"
           cd "$RUNNER_TEMP/package"
-          zip -qr "$ARCHIVE" HomelessLife
+          zip -qr "$ARCHIVE" HomelessLife "[CP] Homeless Life House"
           unzip -l "$ARCHIVE"
           unzip -p "$ARCHIVE" HomelessLife/manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["UniqueID"] == "KirAmoddeR.HomelessLife"; print("Validated packaged manifest:", m["Version"])'
           unzip -Z1 "$ARCHIVE" | grep -qx "HomelessLife/HomelessLife.dll"
-          unzip -Z1 "$ARCHIVE" | grep -qx "HomelessLife/manifest.json"
-          echo "Validated installable ZIP: archive root contains Mods-ready HomelessLife folder."
+          unzip -Z1 "$ARCHIVE" | grep -qx "[CP] Homeless Life House/assets/LinusHouse.png"
+          echo "Validated archive contains the SMAPI mod and the full Content Patcher pack."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
           name: Homeless-Life-${{ github.run_number }}
-          path: |
-            ${{ runner.temp }}/Homeless-Life-*.zip
-            ${{ runner.temp }}/Homeless-Life/
+          path: ${{ runner.temp }}/Homeless-Life-*.zip
           if-no-files-found: error

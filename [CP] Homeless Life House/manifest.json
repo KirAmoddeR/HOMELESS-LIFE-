@@ -1,8 +1,8 @@
 {
-  "Name": "Homeless Life - Linus House Location",
+  "Name": "Homeless Life - Linus House Interior",
   "Author": "KirAmoddeR",
-  "Version": "0.8.4",
-  "Description": "Adds the separate Linus house location prototype for Homeless Life.",
+  "Version": "0.8.5",
+  "Description": "Interior-location prototype for Linus's future house. The exterior is intended to replace the tent on the existing Mountain map.",
   "UniqueID": "KirAmoddeR.HomelessLife.House",
   "ContentPackFor": {
     "UniqueID": "Pathoschild.ContentPatcher"
