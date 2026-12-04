@@ -1,0 +1,27 @@
+{
+  "Format": "2.9.0",
+  "Changes": [
+    {
+      "LogName": "Create a separate Linus house location",
+      "Action": "EditData",
+      "Target": "Data/Locations",
+      "Entries": {
+        "KirAmoddeR_HomelessLife_LinusHouse": {
+          "DisplayName": "Дом Линуса",
+          "DefaultArrivalTile": { "X": 12, "Y": 18 },
+          "CreateOnLoad": {
+            "MapPath": "Maps/SeedShop"
+          }
+        }
+      }
+    },
+    {
+      "LogName": "Add entrance from the Mountain campsite",
+      "Action": "EditMap",
+      "Target": "Maps/Mountain",
+      "AddWarps": [
+        "34 21 KirAmoddeR_HomelessLife_LinusHouse 12 18"
+      ]
+    }
+  ]
+}
