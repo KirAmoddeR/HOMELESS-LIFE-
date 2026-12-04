@@ -622,6 +622,18 @@ internal sealed class ModEntry : Mod
     private void EnforceToolRules()
     {
         Farmer player = Game1.player;
+
+        // Keep the two promised starter tools available even if the save was
+        // created without a scythe, or another mod removed one from inventory.
+        bool hasHoe = player.Items.Any(item => item is Hoe);
+        bool hasScythe = player.Items.Any(item => item is MeleeWeapon weapon && weapon.isScythe());
+
+        if (!hasHoe && !player.addItemToInventoryBool(ItemRegistry.Create<Tool>("(T)Hoe")))
+            Monitor.Log("Could not restore the starter hoe because the inventory is full.", LogLevel.Warn);
+
+        if (!hasScythe && !player.addItemToInventoryBool(ItemRegistry.Create<Tool>("(T)Scythe")))
+            Monitor.Log("Could not restore the starter scythe because the inventory is full.", LogLevel.Warn);
+
         for (int i = player.Items.Count - 1; i >= 0; i--)
         {
             Item? item = player.Items[i];
