@@ -74,15 +74,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/Homeless-Life"
-          cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/"
-          cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/"
+          mkdir -p "$RUNNER_TEMP/Homeless-Life/HomelessLife"
+          cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
+          cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
           cd "$RUNNER_TEMP"
-          echo "Prepared installable mod folder."
+          zip -qr Homeless-Life-0.8.0.zip Homeless-Life
+          echo "Prepared installable ZIP with the required Mods/HomelessLife folder structure."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
           name: Homeless-Life-0.8.0
-          path: ${{ runner.temp }}/Homeless-Life/
+          path: |
+            ${{ runner.temp }}/Homeless-Life-0.8.0.zip
+            ${{ runner.temp }}/Homeless-Life/
           if-no-files-found: error
