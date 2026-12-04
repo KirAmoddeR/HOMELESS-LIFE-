@@ -10,6 +10,12 @@ namespace HomelessLife;
 internal sealed class ModEntry : Mod
 {
     private const string StartedKey = "homelesslife_started";
+    private const string LinusIntroKey = "linus_intro_seen";
+    private const string LinusOfferAcceptedKey = "linus_offer_accepted";
+    private const string FarmPurchasedKey = "farm_purchased";
+    private const string OddJobDayKey = "odd_job_day";
+    private const string OddJobCompletedKey = "odd_job_completed";
+    private const int FarmPrice = 1500000;
     private const string QuarryPermanentKey = "quarry_permanent";
     private const string QuarryExpiryKey = "quarry_rental_expiry";
     private const string QuarryExpiryNoticeKey = "quarry_expiry_notice";
@@ -59,7 +65,7 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.6.0 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.7.0 loaded.", LogLevel.Info);
     }
 
     private static bool BlacksmithCounterActionPrefix(object[] __args)
@@ -97,6 +103,21 @@ internal sealed class ModEntry : Mod
             return false;
         }
 
+        if (__instance.Name == "Linus" && !Instance.ReadBool(LinusIntroKey))
+        {
+            Instance.StartLinusIntroduction(__instance);
+            __result = true;
+            return false;
+        }
+
+        if (__instance.Name == "Lewis" && !Instance.ReadBool(FarmPurchasedKey)
+            && Game1.player.getFriendshipHeartLevelForNPC("Lewis") >= 8)
+        {
+            Instance.OpenFarmPurchaseDialogue(__instance);
+            __result = true;
+            return false;
+        }
+
         if (Game1.random.NextDouble() >= 0.35)
             return true;
 
@@ -113,6 +134,81 @@ internal sealed class ModEntry : Mod
         Game1.drawDialogue(__instance);
         __result = true;
         return false;
+    }
+
+    private void StartLinusIntroduction(NPC linus)
+    {
+        Game1.currentLocation.createQuestionDialogue(
+            "Незнакомец? Что у вас случилось? Я могу помочь?",
+            new[]
+            {
+                new Response("HL_Linus_Rude", "Это не твоё дело!"),
+                new Response("HL_Linus_Tell", "Рассказать всё")
+            },
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                if (answer == "HL_Linus_Rude")
+                {
+                    farmer.changeFriendship(-90, linus);
+                    Game1.drawObjectDialogue("Это как-то неуважительно.");
+                }
+                else
+                {
+                    Game1.drawObjectDialogue("Понятно. Я здесь по такой же причине.");
+                }
+
+                Game1.currentLocation.createQuestionDialogue(
+                    "А хочешь пожить у меня? Место есть. Только, пожалуйста, можешь не храпеть? Я не могу засыпать из-за храпа.",
+                    new[]
+                    {
+                        new Response("HL_Linus_Stay", "Спасибо. Я останусь."),
+                        new Response("HL_Linus_Decline", "Спасибо, но я справлюсь сам.")
+                    },
+                    (GameLocation.afterQuestionBehavior)((farmer2, answer2) =>
+                    {
+                        WriteBool(LinusIntroKey, true);
+                        if (answer2 == "HL_Linus_Stay")
+                        {
+                            WriteBool(LinusOfferAcceptedKey, true);
+                            Game1.drawObjectDialogue("Линус: Тогда устраивайся. Можешь переночевать в моей палатке.");
+                        }
+                        else
+                        {
+                            Game1.drawObjectDialogue("Линус: Понимаю. Если передумаешь, я буду здесь.");
+                        }
+                    }),
+                    linus
+                );
+            }),
+            linus
+        );
+    }
+
+    private void OpenFarmPurchaseDialogue(NPC lewis)
+    {
+        Game1.currentLocation.createQuestionDialogue(
+            "Я готов продать тебе участок фермы за 1 500 000 з. Это серьёзная покупка. Согласен?",
+            new[]
+            {
+                new Response("HL_Farm_Buy", "Купить ферму — 1 500 000 з."),
+                new Response("HL_Farm_No", "Пока нет")
+            },
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                if (answer != "HL_Farm_Buy")
+                    return;
+                if (farmer.Money < FarmPrice)
+                {
+                    Game1.drawObjectDialogue("У тебя пока недостаточно денег.");
+                    return;
+                }
+                farmer.Money -= FarmPrice;
+                WriteBool(FarmPurchasedKey, true);
+                Game1.drawObjectDialogue("Сделка заключена. Теперь ферма принадлежит тебе!");
+                Monitor.Log("Player purchased the farm for 1,500,000g.", LogLevel.Info);
+            }),
+            lewis
+        );
     }
 
     private void OpenClintQuarryMenu(NPC clint)
@@ -382,7 +478,7 @@ internal sealed class ModEntry : Mod
 
         string destination = e.NewLocation.NameOrUniqueName;
         bool enteringUnownedFarm = Config.BlockFarmAccess
-            && !ReadBool("farm_purchased")
+            && !ReadBool(FarmPurchasedKey)
             && (destination == "Farm" || destination == "FarmHouse");
 
         // The homeless-start rule now warns the player without teleporting them away.
