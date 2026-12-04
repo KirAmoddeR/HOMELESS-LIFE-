@@ -57,11 +57,17 @@ jobs:
               raise SystemExit("Missing required files: " + ", ".join(missing))
           if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
               raise SystemExit("Unexpected SMAPI UniqueID")
-          if manifest.get("Version") != "0.8.2":
-              raise SystemExit("Manifest version mismatch")
+          version = manifest.get("Version")
+          if not version:
+              raise SystemExit("Manifest version is missing")
+          project_version = project.findtext("./PropertyGroup/Version")
+          if project_version != version:
+              raise SystemExit("Manifest and project version mismatch")
           if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
           print("Manifest, project XML, source files, and Android reference assemblies are present.")
+          print("Build version:", version)
+          Path("/tmp/homelesslife-version").write_text(version, encoding="utf-8")
           PY
 
       - name: Restore project dependencies
@@ -77,19 +83,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package/HomelessLife"
           cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/package/HomelessLife/"
           cp HomelessLife/manifest.json "$RUNNER_TEMP/package/HomelessLife/"
+          VERSION="$(cat /tmp/homelesslife-version)"
+          ARCHIVE="$RUNNER_TEMP/Homeless-Life-$VERSION.zip"
           cd "$RUNNER_TEMP/package"
-          zip -qr "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" HomelessLife
-          unzip -l "$RUNNER_TEMP/Homeless-Life-0.8.2.zip"
-          unzip -p "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" HomelessLife/manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["UniqueID"] == "KirAmoddeR.HomelessLife"; assert m["Version"] == "0.8.2"; print("Validated packaged manifest:", m["Version"])'
-          unzip -Z1 "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" | grep -qx "HomelessLife/HomelessLife.dll"
-          unzip -Z1 "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" | grep -qx "HomelessLife/manifest.json"
+          zip -qr "$ARCHIVE" HomelessLife
+          unzip -l "$ARCHIVE"
+          unzip -p "$ARCHIVE" HomelessLife/manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["UniqueID"] == "KirAmoddeR.HomelessLife"; print("Validated packaged manifest:", m["Version"])'
+          unzip -Z1 "$ARCHIVE" | grep -qx "HomelessLife/HomelessLife.dll"
+          unzip -Z1 "$ARCHIVE" | grep -qx "HomelessLife/manifest.json"
           echo "Validated installable ZIP: archive root contains Mods-ready HomelessLife folder."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
-          name: Homeless-Life-0.8.2
+          name: Homeless-Life-${{ github.run_number }}
           path: |
-            ${{ runner.temp }}/Homeless-Life-0.8.2.zip
+            ${{ runner.temp }}/Homeless-Life-*.zip
             ${{ runner.temp }}/Homeless-Life/
           if-no-files-found: error
