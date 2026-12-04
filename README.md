@@ -2,7 +2,7 @@
 
 Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 / SMAPI 4.3.2.5.
 
-## Version 0.8.2
+## Version 0.8.3
 
 ### Implemented in source
 
@@ -15,7 +15,7 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 - Robin's outdoor building-location picker supports Beach, Mountain, Forest, Quarry, and Town.
 - Outdoor planting and hoe-digging patches cover selected outdoor maps.
 - Entering Farm or FarmHouse before ownership is blocked; the player is returned to the Mountain near Linus's tent.
-- Linus's first conversation has two response paths. The rude answer deducts 90 friendship points; both paths continue to his offer to stay in the tent.
+- A staged opening event automatically starts at the Mountain campsite when a new save begins. Linus approaches and speaks to the player; the follow-up choice offers to stay, decline, or answer rudely (the rude answer costs 90 friendship points).
 - Clint offers a repeatable daily job: deliver 10 wood for 500g, once per in-game day.
 - Homeless reputation improves by one point per day, up to 10; the chance of hostile villager dialogue gradually decreases.
 - After farm ownership is flagged, villagers can react once, and Linus has a one-time follow-up line.
@@ -25,7 +25,7 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 
 These are not falsely presented as finished:
 
-- The Linus introduction is a dialogue sequence, not a full staged cutscene. The tent sleep/bed interaction and automatic overnight stay are not implemented.
+- The opening Linus scene is staged, but the tent sleep/bed interaction and automatic overnight stay are not implemented.
 - Farm purchase via a physical sale sign near Lewis's house is not implemented. The old direct Lewis-dialogue purchase was removed because it contradicted the requested sign-based purchase. As a result, normal play currently has no in-game way to set the farm-purchased flag.
 - Farm purchase price (1,500,000g), the eight-heart sign unlock, and farm access unlock still need the sign/map integration.
 - Linus's separate custom two-room house, its map/furniture assets, Robin construction entry, tent removal, NPC relocation, post-build cutscene, hug, and +4-heart reward are not implemented.
