@@ -1,8 +1,8 @@
 {
   "Name": "Homeless Life",
   "Author": "KirAmoddeR",
-  "Version": "0.6.0",
-  "Description": "A homeless survival challenge with restricted tools, no farm access, and quarry residence contracts with Clint.",
+  "Version": "0.8.0",
+  "Description": "Homeless survival challenge with restricted tools, quarry residence, outdoor planting/building, odd jobs, and gradual reputation.",
   "UniqueID": "KirAmoddeR.HomelessLife",
   "EntryDll": "HomelessLife.dll",
   "MinimumApiVersion": "4.3.2",
