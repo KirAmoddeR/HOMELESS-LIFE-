@@ -1,0 +1,10 @@
+{
+  "Name": "Homeless Life - Linus House Location",
+  "Author": "KirAmoddeR",
+  "Version": "0.8.4",
+  "Description": "Adds the separate Linus house location prototype for Homeless Life.",
+  "UniqueID": "KirAmoddeR.HomelessLife.House",
+  "ContentPackFor": {
+    "UniqueID": "Pathoschild.ContentPatcher"
+  }
+}
