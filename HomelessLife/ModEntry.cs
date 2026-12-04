@@ -576,7 +576,7 @@ internal sealed class ModEntry : Mod
         if (!__result && IsOutdoorPlantingLocation(__instance))
         {
             __result = true;
-            deniedMessage = null;
+            deniedMessage = string.Empty;
         }
     }
 
