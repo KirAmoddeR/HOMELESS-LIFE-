@@ -74,12 +74,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/Homeless-Life/HomelessLife"
-          cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
-          cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
-          cd "$RUNNER_TEMP"
-          zip -qr Homeless-Life-0.8.2.zip Homeless-Life
-          echo "Prepared installable ZIP with the required Mods/HomelessLife folder structure."
+          mkdir -p "$RUNNER_TEMP/package/HomelessLife"
+          cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/package/HomelessLife/"
+          cp HomelessLife/manifest.json "$RUNNER_TEMP/package/HomelessLife/"
+          cd "$RUNNER_TEMP/package"
+          zip -qr "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" HomelessLife
+          unzip -l "$RUNNER_TEMP/Homeless-Life-0.8.2.zip"
+          unzip -p "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" HomelessLife/manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["UniqueID"] == "KirAmoddeR.HomelessLife"; assert m["Version"] == "0.8.2"; print("Validated packaged manifest:", m["Version"])'
+          unzip -Z1 "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" | grep -qx "HomelessLife/HomelessLife.dll"
+          unzip -Z1 "$RUNNER_TEMP/Homeless-Life-0.8.2.zip" | grep -qx "HomelessLife/manifest.json"
+          echo "Validated installable ZIP: archive root contains Mods-ready HomelessLife folder."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
