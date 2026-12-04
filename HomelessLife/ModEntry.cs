@@ -32,6 +32,7 @@ internal sealed class ModEntry : Mod
     private static ModEntry? Instance;
     private ModConfig Config = new();
     private bool _redirectingFarmWarp;
+    private Event? _activeLinusIntroEvent;
 
     public override void Entry(IModHelper helper)
     {
@@ -156,47 +157,58 @@ internal sealed class ModEntry : Mod
 
     private void StartLinusIntroduction(NPC linus)
     {
+        if (Game1.eventUp)
+            return;
+
+        // A real in-game event: the camera focuses on the Mountain campsite,
+        // Linus approaches the player, and the first meeting is staged.
+        string script =
+            "none/31 21/farmer 30 21 2 Linus 32 21 0/" +
+            "speak Linus \"Эй! Ты в порядке? Похоже, тебе негде жить.\"/" +
+            "pause 500/" +
+            "speak Linus \"Я знаю, каково это — остаться без дома. Здесь не роскошь, но можно укрыться от дождя.\"/" +
+            "pause 500/" +
+            "speak Linus \"Если хочешь, я покажу тебе, где можно переночевать.\"";
+
+        Event intro = new Event(script, 0, Game1.player);
+        _activeLinusIntroEvent = intro;
+        Game1.currentLocation.currentEvent = intro;
+        Game1.currentLocation.startEvent(intro);
+        Monitor.Log("Started the staged Linus introduction event.", LogLevel.Info);
+    }
+
+    private void FinishLinusIntroductionEvent()
+    {
+        if (_activeLinusIntroEvent is null || Game1.CurrentEvent is not null)
+            return;
+
+        _activeLinusIntroEvent = null;
+        if (ReadBool(LinusIntroKey))
+            return;
+
+        NPC? linus = Game1.getCharacterFromName("Linus");
+        if (linus is null)
+            return;
+
         Game1.currentLocation.createQuestionDialogue(
-            "Незнакомец? Что у вас случилось? Я могу помочь?",
+            "Линус: Можешь остаться у моей палатки. Только, пожалуйста, не шуми ночью.",
             new[]
             {
-                new Response("HL_Linus_Rude", "Это не твоё дело!"),
-                new Response("HL_Linus_Tell", "Рассказать всё")
+                new Response("HL_Linus_Stay", "Спасибо. Я останусь."),
+                new Response("HL_Linus_Decline", "Спасибо, но я справлюсь сам.")
             },
             (GameLocation.afterQuestionBehavior)((farmer, answer) =>
             {
-                if (answer == "HL_Linus_Rude")
+                WriteBool(LinusIntroKey, true);
+                if (answer == "HL_Linus_Stay")
                 {
-                    farmer.changeFriendship(-90, linus);
-                    Game1.drawObjectDialogue("Это как-то неуважительно.");
+                    WriteBool(LinusOfferAcceptedKey, true);
+                    Game1.drawObjectDialogue("Линус: Тогда устраивайся. Можешь переночевать в моей палатке.");
                 }
                 else
                 {
-                    Game1.drawObjectDialogue("Понятно. Я здесь по такой же причине.");
+                    Game1.drawObjectDialogue("Линус: Понимаю. Если передумаешь, я буду здесь.");
                 }
-
-                Game1.currentLocation.createQuestionDialogue(
-                    "А хочешь пожить у меня? Место есть. Только, пожалуйста, можешь не храпеть? Я не могу засыпать из-за храпа.",
-                    new[]
-                    {
-                        new Response("HL_Linus_Stay", "Спасибо. Я останусь."),
-                        new Response("HL_Linus_Decline", "Спасибо, но я справлюсь сам.")
-                    },
-                    (GameLocation.afterQuestionBehavior)((farmer2, answer2) =>
-                    {
-                        WriteBool(LinusIntroKey, true);
-                        if (answer2 == "HL_Linus_Stay")
-                        {
-                            WriteBool(LinusOfferAcceptedKey, true);
-                            Game1.drawObjectDialogue("Линус: Тогда устраивайся. Можешь переночевать в моей палатке.");
-                        }
-                        else
-                        {
-                            Game1.drawObjectDialogue("Линус: Понимаю. Если передумаешь, я буду здесь.");
-                        }
-                    }),
-                    linus
-                );
             }),
             linus
         );
@@ -566,6 +578,7 @@ internal sealed class ModEntry : Mod
         if (!Context.IsWorldReady || !Context.IsMainPlayer || !e.IsMultipleOf(60))
             return;
 
+        FinishLinusIntroductionEvent();
         EnforceToolRules();
     }
 
