@@ -44,6 +44,10 @@ internal sealed class ModEntry : Mod
             postfix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPostfix))
         );
         harmony.Patch(
+            original: AccessTools.Method(typeof(GameLocation), "performAction"),
+            prefix: new HarmonyMethod(typeof(ModEntry), nameof(BlacksmithCounterActionPrefix))
+        );
+        harmony.Patch(
             original: AccessTools.Method(typeof(GameLocation), nameof(GameLocation.CheckItemPlantRules),
                 new[] { typeof(string), typeof(bool), typeof(bool), typeof(string).MakeByRefType() }),
             postfix: new HarmonyMethod(typeof(ModEntry), nameof(AllowOutdoorPlantingPostfix))
@@ -60,6 +64,26 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
         Monitor.Log("Homeless Life 0.6.0 loaded.", LogLevel.Info);
+    }
+
+    private static bool BlacksmithCounterActionPrefix(object[] __args)
+    {
+        if (Instance is null || !Context.IsMainPlayer || !Context.IsWorldReady)
+            return true;
+
+        string[]? action = __args.OfType<string[]>().FirstOrDefault();
+        if (action is null || action.Length < 2 || action[0] != "Shop" || action[1] != "Blacksmith")
+            return true;
+
+        if (Game1.currentLocation?.NameOrUniqueName != "Blacksmith")
+            return true;
+
+        NPC? clint = Game1.getCharacterFromName("Clint");
+        if (clint is null)
+            return true;
+
+        Instance.OpenClintQuarryMenu(clint);
+        return false;
     }
 
     private static void ClintCheckActionPostfix(NPC __instance, Farmer who, GameLocation l, bool __result)
