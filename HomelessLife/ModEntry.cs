@@ -369,24 +369,6 @@ internal sealed class ModEntry : Mod
             return;
 
         EnforceToolRules();
-
-        if (_clintMenuPending)
-        {
-            if (Game1.dialogueUp)
-            {
-                _clintDialogueSeen = true;
-            }
-            else if (_clintDialogueSeen)
-            {
-                _clintMenuPending = false;
-                _clintDialogueSeen = false;
-                NPC? clint = _pendingClint;
-                _pendingClint = null;
-                if (clint != null && Game1.currentLocation?.NameOrUniqueName == "Blacksmith"
-                    && Game1.activeClickableMenu == null && Game1.CurrentEvent == null)
-                    OpenClintQuarryMenu(clint);
-            }
-        }
     }
 
     private void OnPlayerWarped(object? sender, WarpedEventArgs e)
