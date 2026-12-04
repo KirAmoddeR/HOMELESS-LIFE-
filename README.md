@@ -2,7 +2,7 @@
 
 Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 / SMAPI 4.3.2.5.
 
-## Version 0.8.3
+## Version 0.8.4
 
 ### Implemented in source
 
@@ -20,6 +20,12 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 - Homeless reputation improves by one point per day, up to 10; the chance of hostile villager dialogue gradually decreases.
 - After farm ownership is flagged, villagers can react once, and Linus has a one-time follow-up line.
 - Tool purchases, quarry rental, permanent quarry residence, and quarry status are accessed through the Blacksmith counter, not through Clint's NPC dialogue or console commands.
+
+### Linus house — first location prototype
+
+- Added a separate Content Patcher pack that registers a location named “Дом Линуса” and adds an entrance near the Mountain campsite.
+- **Temporary limitation:** the location currently reuses the vanilla Seed Shop map. It is not yet the requested custom two-room house, has no original textures or furniture, and is not yet built through Robin. This is a functional location/warp foundation, not the finished house.
+- Install the `[CP] Homeless Life House` folder alongside `HomelessLife` and install Content Patcher. Without Content Patcher, the location pack won't load.
 
 ### Important features still not complete
 
