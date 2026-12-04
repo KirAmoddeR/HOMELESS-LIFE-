@@ -24,9 +24,6 @@ internal sealed class ModEntry : Mod
     private const int QuarryRentalPrice = 2500;
     private const int QuarryPermanentPrice = 500000;
     private const int QuarryRentalDays = 7;
-    private const string CopperPickaxeKey = "tool_copper_pickaxe";
-    private const string CopperAxeKey = "tool_copper_axe";
-    private const string CopperWateringCanKey = "tool_copper_watering_can";
 
     private static ModEntry? Instance;
     private ModConfig Config = new();
@@ -321,7 +318,6 @@ internal sealed class ModEntry : Mod
             new("HL_Quarry_Rent", "Арендовать карьер — 2 500 з. / 7 дней"),
             new("HL_Quarry_Buy", "Постоянное проживание — 500 000 з."),
             new("HL_Quarry_Status", "Проверить срок аренды"),
-            new("HL_Tools", "Купить инструменты"),
             new("HL_OddJob", "Подработка: 10 древесины — 500 з."),
             new("HL_Quarry_Leave", "Ничего, спасибо")
         };
@@ -342,9 +338,6 @@ internal sealed class ModEntry : Mod
                     case "HL_Quarry_Status":
                         ShowQuarryStatus();
                         break;
-                    case "HL_Tools":
-                        OpenToolPurchaseMenu(clint);
-                        break;
                     case "HL_OddJob":
                         CompleteOddJob();
                         break;
@@ -352,39 +345,6 @@ internal sealed class ModEntry : Mod
             }),
             clint
         );
-    }
-
-    private void OpenToolPurchaseMenu(NPC clint)
-    {
-        Response[] responses =
-        {
-            new("HL_Buy_CopperPickaxe", ReadBool(CopperPickaxeKey) ? "Медная кирка — уже куплена" : "Медная кирка — 20 000 з."),
-            new("HL_Buy_CopperAxe", ReadBool(CopperAxeKey) ? "Медный топор — уже куплен" : "Медный топор — 15 000 з."),
-            new("HL_Buy_CopperWateringCan", ReadBool(CopperWateringCanKey) ? "Медная лейка — уже куплена" : "Медная лейка — 25 000 з."),
-            new("HL_Tools_Back", "Назад")
-        };
-        Game1.currentLocation.createQuestionDialogue("Выбирай инструмент. Каждый продаётся сразу медного качества.", responses,
-            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
-            {
-                switch (answer)
-                {
-                    case "HL_Buy_CopperPickaxe": PurchaseTool(CopperPickaxeKey, "(T)CopperPickaxe", 20000, "медную кирку"); break;
-                    case "HL_Buy_CopperAxe": PurchaseTool(CopperAxeKey, "(T)CopperAxe", 15000, "медный топор"); break;
-                    case "HL_Buy_CopperWateringCan": PurchaseTool(CopperWateringCanKey, "(T)CopperWateringCan", 25000, "медную лейку"); break;
-                }
-                if (answer != "HL_Tools_Back") OpenToolPurchaseMenu(clint);
-            }), clint);
-    }
-
-    private void PurchaseTool(string key, string itemId, int price, string displayName)
-    {
-        if (ReadBool(key)) { Game1.drawObjectDialogue("Ты уже купил " + displayName + "."); return; }
-        if (Game1.player.Money < price) { Game1.drawObjectDialogue("Не хватает денег. Цена: " + price.ToString("N0") + " з."); return; }
-        if (!Game1.player.addItemToInventoryBool(ItemRegistry.Create<Tool>(itemId))) { Game1.drawObjectDialogue("Освободи место в инвентаре."); return; }
-        Game1.player.Money -= price;
-        WriteBool(key, true);
-        Game1.drawObjectDialogue("Покупка завершена: " + displayName + ". Инструмент останется у тебя.");
-        Monitor.Log("Purchased " + itemId + " for " + price + "g.", LogLevel.Info);
     }
 
     private void OpenQuarryEvictionDialogue(NPC clint)
@@ -578,13 +538,21 @@ internal sealed class ModEntry : Mod
             && !ReadBool(FarmPurchasedKey)
             && (destination == "Farm" || destination == "FarmHouse");
 
-        // The homeless-start rule now warns the player without teleporting them away.
         if (enteringUnownedFarm)
         {
-            Game1.addHUDMessage(new HUDMessage(
-                "Это частная собственность, вам туда нельзя.",
-                HUDMessage.error_type
-            ));
+            _redirectingFarmWarp = true;
+            try
+            {
+                Game1.warpFarmer("Mountain", Config.SpawnTileX, Config.SpawnTileY, false);
+                Game1.addHUDMessage(new HUDMessage(
+                    "Это частная собственность. Сначала купи ферму у мэра.",
+                    HUDMessage.error_type
+                ));
+            }
+            finally
+            {
+                _redirectingFarmWarp = false;
+            }
             return;
         }
 
@@ -619,10 +587,7 @@ internal sealed class ModEntry : Mod
             if (item is not Tool)
                 continue;
 
-            bool allowed = item is Hoe || (item is MeleeWeapon weapon && weapon.isScythe())
-                || (item.QualifiedItemId == "(T)CopperPickaxe" && ReadBool(CopperPickaxeKey))
-                || (item.QualifiedItemId == "(T)CopperAxe" && ReadBool(CopperAxeKey))
-                || (item.QualifiedItemId == "(T)CopperWateringCan" && ReadBool(CopperWateringCanKey));
+            bool allowed = item is Hoe || (item is MeleeWeapon weapon && weapon.isScythe());
             if (!allowed)
             {
                 player.Items[i] = null;
@@ -751,6 +716,6 @@ internal sealed class ModEntry : Mod
         int expiry = ReadInt(QuarryExpiryKey);
         bool permanent = ReadBool(QuarryPermanentKey);
         string quarry = permanent ? "permanent" : expiry > Game1.Date.TotalDays ? $"rented until day {expiry}" : "not rented";
-        Monitor.Log($"Homeless Life 0.4.0 — farm access restriction and tool rules enabled; quarry: {quarry}.", LogLevel.Info);
+        Monitor.Log($"Homeless Life 0.8.1 — farm access restriction and hoe/scythe-only tool rules enabled; quarry: {quarry}.", LogLevel.Info);
     }
 }
