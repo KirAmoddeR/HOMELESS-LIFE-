@@ -7,7 +7,7 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 ### Implemented in source
 
 - New saves start on the Mountain near Linus's tent (default tile 31, 21; configurable).
-- Only the hoe and scythe are retained; all other tools are removed and cannot be purchased from Clint.
+- The hoe and scythe are retained by default. Copper pickaxe, axe, and watering can can be purchased from Clint; purchased tools are retained. Other unapproved tools are removed.
 - Quarry rental costs 2,500g for seven days; permanent residence costs 500,000g.
 - Rental expiry, eviction from the Quarry, and renewal handling are implemented.
 - Robin's outdoor building-location picker supports Beach, Mountain, Forest, Quarry, and Town.
