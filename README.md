@@ -2,7 +2,7 @@
 
 Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 / SMAPI 4.3.2.5.
 
-## Version 0.8.0
+## Version 0.8.1
 
 ### Implemented in source
 
