@@ -431,19 +431,19 @@ internal sealed class ModEntry : Mod
     {
         Response[] responses =
         {
-            new("HL_Buy_CopperPickaxe", ReadBool(CopperPickaxeKey) ? "Медная кирка — уже куплена" : "Медная кирка — 20 000 з."),
-            new("HL_Buy_CopperAxe", ReadBool(CopperAxeKey) ? "Медный топор — уже куплен" : "Медный топор — 15 000 з."),
-            new("HL_Buy_CopperWateringCan", ReadBool(CopperWateringCanKey) ? "Медная лейка — уже куплена" : "Медная лейка — 25 000 з."),
+            new("HL_Buy_CopperPickaxe", ReadBool(CopperPickaxeKey) ? "Кирка — уже куплена" : "Кирка — 50 000 з."),
+            new("HL_Buy_CopperAxe", ReadBool(CopperAxeKey) ? "Топор — уже куплен" : "Топор — 60 000 з."),
+            new("HL_Buy_CopperWateringCan", ReadBool(CopperWateringCanKey) ? "Лейка — уже куплена" : "Лейка — 70 000 з."),
             new("HL_Tools_Back", "Назад")
         };
-        Game1.currentLocation.createQuestionDialogue("Выбирай инструмент. Каждый продаётся сразу медного качества.", responses,
+        Game1.currentLocation.createQuestionDialogue("Выбирай инструмент. Каждый продаётся в обычном качестве.", responses,
             (GameLocation.afterQuestionBehavior)((farmer, answer) =>
             {
                 switch (answer)
                 {
-                    case "HL_Buy_CopperPickaxe": PurchaseTool(CopperPickaxeKey, "(T)CopperPickaxe", 20000, "медную кирку"); break;
-                    case "HL_Buy_CopperAxe": PurchaseTool(CopperAxeKey, "(T)CopperAxe", 15000, "медный топор"); break;
-                    case "HL_Buy_CopperWateringCan": PurchaseTool(CopperWateringCanKey, "(T)CopperWateringCan", 25000, "медную лейку"); break;
+                    case "HL_Buy_CopperPickaxe": PurchaseTool(CopperPickaxeKey, "(T)Pickaxe", 50000, "кирку"); break;
+                    case "HL_Buy_CopperAxe": PurchaseTool(CopperAxeKey, "(T)Axe", 60000, "топор"); break;
+                    case "HL_Buy_CopperWateringCan": PurchaseTool(CopperWateringCanKey, "(T)WateringCan", 70000, "лейку"); break;
                 }
                 if (answer != "HL_Tools_Back") OpenToolPurchaseMenu(clint);
             }), clint);
@@ -737,9 +737,9 @@ internal sealed class ModEntry : Mod
                 continue;
 
             bool allowed = item is Hoe || (item is MeleeWeapon weapon && weapon.isScythe())
-                || (item.QualifiedItemId == "(T)CopperPickaxe" && ReadBool(CopperPickaxeKey))
-                || (item.QualifiedItemId == "(T)CopperAxe" && ReadBool(CopperAxeKey))
-                || (item.QualifiedItemId == "(T)CopperWateringCan" && ReadBool(CopperWateringCanKey));
+                || (item.QualifiedItemId == "(T)Pickaxe" && ReadBool(CopperPickaxeKey))
+                || (item.QualifiedItemId == "(T)Axe" && ReadBool(CopperAxeKey))
+                || (item.QualifiedItemId == "(T)WateringCan" && ReadBool(CopperWateringCanKey));
             if (!allowed)
             {
                 player.Items[i] = null;

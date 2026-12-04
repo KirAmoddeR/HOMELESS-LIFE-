@@ -1,7 +1,7 @@
 {
   "Name": "Homeless Life",
   "Author": "KirAmoddeR",
-  "Version": "0.8.4",
+  "Version": "0.8.5",
   "Description": "Homeless survival challenge with restricted tools, quarry residence, outdoor planting/building, odd jobs, gradual reputation, and a Linus house location prototype.",
   "UniqueID": "KirAmoddeR.HomelessLife",
   "EntryDll": "HomelessLife.dll",
