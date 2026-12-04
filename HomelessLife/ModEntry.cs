@@ -155,6 +155,18 @@ internal sealed class ModEntry : Mod
         return false;
     }
 
+    private void TryStartLinusIntroductionAtCamp()
+    {
+        if (!ReadBool(StartedKey) || ReadBool(LinusIntroKey)
+            || _activeLinusIntroEvent is not null || Game1.eventUp
+            || Game1.currentLocation?.NameOrUniqueName != "Mountain")
+            return;
+
+        NPC? linus = Game1.getCharacterFromName("Linus");
+        if (linus is not null)
+            StartLinusIntroduction(linus);
+    }
+
     private void StartLinusIntroduction(NPC linus)
     {
         if (Game1.eventUp)
@@ -578,6 +590,7 @@ internal sealed class ModEntry : Mod
         if (!Context.IsWorldReady || !Context.IsMainPlayer || !e.IsMultipleOf(60))
             return;
 
+        TryStartLinusIntroductionAtCamp();
         FinishLinusIntroductionEvent();
         EnforceToolRules();
     }
