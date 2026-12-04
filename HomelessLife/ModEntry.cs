@@ -20,6 +20,9 @@ internal sealed class ModEntry : Mod
     private static ModEntry? Instance;
     private ModConfig Config = new();
     private bool _redirectingFarmWarp;
+    private bool _clintMenuPending;
+    private bool _clintDialogueSeen;
+    private NPC? _pendingClint;
 
     public override void Entry(IModHelper helper)
     {
@@ -34,7 +37,7 @@ internal sealed class ModEntry : Mod
         var harmony = new Harmony(ModManifest.UniqueID);
         harmony.Patch(
             original: AccessTools.Method(typeof(NPC), nameof(NPC.checkAction)),
-            prefix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPrefix))
+            postfix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPostfix))
         );
         harmony.Patch(
             original: AccessTools.Method(typeof(GameLocation), nameof(GameLocation.CheckItemPlantRules),
@@ -55,17 +58,24 @@ internal sealed class ModEntry : Mod
         Monitor.Log("Homeless Life 0.4.3 loaded.", LogLevel.Info);
     }
 
+    private static void ClintCheckActionPostfix(NPC __instance, Farmer who, GameLocation l, bool __result)
+    {
+        if (Instance is null || !Context.IsMainPlayer || !__result)
+            return;
+
+        if (__instance.Name == "Clint" && l.NameOrUniqueName == "Blacksmith"
+            && who.ActiveObject == null && Game1.CurrentEvent == null)
+        {
+            Instance._pendingClint = __instance;
+            Instance._clintMenuPending = true;
+            Instance._clintDialogueSeen = false;
+        }
+    }
+
     private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
     {
         if (Instance is null || !Context.IsMainPlayer)
             return true;
-
-        if (__instance.Name == "Clint" && l.NameOrUniqueName == "Blacksmith")
-        {
-            Instance.OpenClintQuarryMenu(__instance);
-            __result = true;
-            return false;
-        }
 
         if (who.ActiveObject != null || Game1.CurrentEvent != null || Game1.activeClickableMenu != null)
             return true;
@@ -316,6 +326,24 @@ internal sealed class ModEntry : Mod
             return;
 
         EnforceToolRules();
+
+        if (_clintMenuPending)
+        {
+            if (Game1.dialogueUp)
+            {
+                _clintDialogueSeen = true;
+            }
+            else if (_clintDialogueSeen)
+            {
+                _clintMenuPending = false;
+                _clintDialogueSeen = false;
+                NPC? clint = _pendingClint;
+                _pendingClint = null;
+                if (clint != null && Game1.currentLocation?.NameOrUniqueName == "Blacksmith"
+                    && Game1.activeClickableMenu == null && Game1.CurrentEvent == null)
+                    OpenClintQuarryMenu(clint);
+            }
+        }
     }
 
     private void OnPlayerWarped(object? sender, WarpedEventArgs e)
