@@ -207,12 +207,18 @@ internal sealed class ModEntry : Mod
             new[]
             {
                 new Response("HL_Linus_Stay", "Спасибо. Я останусь."),
-                new Response("HL_Linus_Decline", "Спасибо, но я справлюсь сам.")
+                new Response("HL_Linus_Decline", "Спасибо, но я справлюсь сам."),
+                new Response("HL_Linus_Rude", "Отстань. Я тебя не просил.")
             },
             (GameLocation.afterQuestionBehavior)((farmer, answer) =>
             {
                 WriteBool(LinusIntroKey, true);
-                if (answer == "HL_Linus_Stay")
+                if (answer == "HL_Linus_Rude")
+                {
+                    farmer.changeFriendship(-90, linus);
+                    Game1.drawObjectDialogue("Линус: Я просто хотел помочь... Ладно. Не буду навязываться.");
+                }
+                else if (answer == "HL_Linus_Stay")
                 {
                     WriteBool(LinusOfferAcceptedKey, true);
                     Game1.drawObjectDialogue("Линус: Тогда устраивайся. Можешь переночевать в моей палатке.");
