@@ -18,7 +18,7 @@ The intended house exterior is **not a new outdoor location**. Once built, it mu
 ## Other features currently present in source
 
 - New saves start on the Mountain near Linus's tent (default tile 31, 21; configurable).
-- The hoe and scythe are retained by default. Copper pickaxe, axe, and watering can are purchasable through the Blacksmith counter only; purchased tools are retained. Other unapproved tools are removed.
+- The hoe and scythe are the only permitted tools. Other tools are removed and cannot be purchased through the mod.
 - Quarry rental (2,500g for seven days) and permanent residence (500,000g) are offered through the Blacksmith counter interaction.
 - Rental expiry, eviction from the Quarry, and renewal handling are implemented.
 - Robin's outdoor building-location picker supports Beach, Mountain, Forest, Quarry, and Town.
