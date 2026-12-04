@@ -23,9 +23,6 @@ internal sealed class ModEntry : Mod
     private static ModEntry? Instance;
     private ModConfig Config = new();
     private bool _redirectingFarmWarp;
-    private bool _clintMenuPending;
-    private bool _clintDialogueSeen;
-    private NPC? _pendingClint;
 
     public override void Entry(IModHelper helper)
     {
@@ -38,11 +35,6 @@ internal sealed class ModEntry : Mod
         helper.Events.Player.Warped += OnPlayerWarped;
 
         var harmony = new Harmony(ModManifest.UniqueID);
-        harmony.Patch(
-            original: AccessTools.Method(typeof(NPC), nameof(NPC.checkAction)),
-            prefix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPrefix)),
-            postfix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPostfix))
-        );
         harmony.Patch(
             original: AccessTools.Method(typeof(GameLocation), "performAction"),
             prefix: new HarmonyMethod(typeof(ModEntry), nameof(BlacksmithCounterActionPrefix))
@@ -84,20 +76,6 @@ internal sealed class ModEntry : Mod
 
         Instance.OpenClintQuarryMenu(clint);
         return false;
-    }
-
-    private static void ClintCheckActionPostfix(NPC __instance, Farmer who, GameLocation l, bool __result)
-    {
-        if (Instance is null || !Context.IsMainPlayer || !__result)
-            return;
-
-        if (__instance.Name == "Clint" && l.NameOrUniqueName == "Blacksmith"
-            && who.ActiveObject == null && Game1.CurrentEvent == null)
-        {
-            Instance._pendingClint = __instance;
-            Instance._clintMenuPending = true;
-            Instance._clintDialogueSeen = false;
-        }
     }
 
     private static bool ClintCheckActionPrefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
