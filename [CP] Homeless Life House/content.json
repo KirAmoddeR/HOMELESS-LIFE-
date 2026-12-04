@@ -2,15 +2,18 @@
   "Format": "2.9.0",
   "Changes": [
     {
-      "LogName": "Register Linus's house interior",
+      "LogName": "Use the Mayor's Manor interior as the base for Linus's house",
       "Action": "EditData",
       "Target": "Data/Locations",
       "Entries": {
         "KirAmoddeR_HomelessLife_LinusHouse": {
           "DisplayName": "Дом Линуса",
-          "DefaultArrivalTile": { "X": 12, "Y": 18 },
+          "DefaultArrivalTile": {
+            "X": 12,
+            "Y": 18
+          },
           "CreateOnLoad": {
-            "MapPath": "Maps/SeedShop"
+            "MapPath": "Maps/ManorHouse"
           }
         }
       }
