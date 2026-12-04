@@ -65,7 +65,7 @@ internal sealed class ModEntry : Mod
 
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
 
-        Monitor.Log("Homeless Life 0.8.0 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.8.1 loaded.", LogLevel.Info);
     }
 
     private static bool BlacksmithCounterActionPrefix(object[] __args)
