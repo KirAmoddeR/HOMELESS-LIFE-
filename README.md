@@ -2,9 +2,11 @@
 
 Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 / SMAPI 4.3.2.5.
 
-## Version 0.8.1
+## Version 0.8.2
 
 ### Implemented in source
+
+- A player without an active Quarry rental or permanent residence is blocked from entering the Quarry; an uninitialized rental save no longer grants free access.
 
 - New saves start on the Mountain near Linus's tent (default tile 31, 21; configurable).
 - The hoe and scythe are retained by default. Copper pickaxe, axe, and watering can are purchasable through the Blacksmith counter only; purchased tools are retained. Other unapproved tools are removed.
