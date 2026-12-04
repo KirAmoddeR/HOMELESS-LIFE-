@@ -4,14 +4,14 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 
 ## Version 0.8.5 — house architecture correction
 
-The intended house exterior is **not a new outdoor location**. Once built, it must replace Linus's tent at the tent's existing position on the vanilla Mountain map. The interior is a separate location, entered through the door in that exterior. The supplied 240×336 pixel-art house image is now included in the Content Patcher pack at `assets/LinusHouse.png`.
+The intended house exterior is **not a new outdoor location**. Once built, it must replace Linus's tent at the tent's existing position on the vanilla Mountain map. The interior is a separate location, entered through the door in that exterior. The supplied 240×336 pixel-art house image is included in the Content Patcher pack at `assets/LinusHouse.png`.
 
 ### Current implementation status
 
 - The previous incorrect outdoor warp to a separate house location has been removed.
-- The Content Patcher pack now registers only a placeholder interior location. It still temporarily reuses the vanilla Seed Shop map.
-- The house image asset is included and the build workflow now packages the complete Content Patcher folder, not just its JSON files.
-- The C# source still has a Robin menu prototype and prerequisite checks, but it does not yet implement the actual house purchase/construction transaction.
+- The Content Patcher pack registers only a placeholder interior location. It still temporarily reuses the vanilla Seed Shop map.
+- The house image asset is included and the build workflow packages the complete Content Patcher folder.
+- The C# source has a Robin menu prototype and prerequisite checks, but not the actual house purchase/construction transaction.
 - The house image is not yet placed on the Mountain map. The tent is not yet conditionally removed, Linus is not yet relocated, and the interior is not yet the requested two-room layout.
 - The hug cutscene and +4-heart reward are not implemented.
 

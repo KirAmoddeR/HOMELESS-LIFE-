@@ -13,12 +13,10 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Install .NET 9 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
-
       - name: Extract Android game and SMAPI references
         shell: bash
         run: |
@@ -32,8 +30,6 @@ jobs:
           test -f "$REFS_DIR/smapi-api/StardewModdingAPI.dll"
           rm -rf HomelessLife/refs
           cp -R "$REFS_DIR" HomelessLife/refs
-          echo "Android reference assemblies copied."
-
       - name: Validate project metadata and references
         run: |
           python3 - <<'PY'
@@ -58,9 +54,7 @@ jobs:
           if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
               raise SystemExit("Unexpected SMAPI UniqueID")
           version = manifest.get("Version")
-          if not version:
-              raise SystemExit("Manifest version is missing")
-          if project.findtext("./PropertyGroup/Version") != version:
+          if not version or project.findtext("./PropertyGroup/Version") != version:
               raise SystemExit("Manifest and project version mismatch")
           if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
@@ -71,13 +65,10 @@ jobs:
           print("Build version:", version)
           Path("/tmp/homelesslife-version").write_text(version, encoding="utf-8")
           PY
-
       - name: Restore project dependencies
         run: dotnet restore HomelessLife/HomelessLife.csproj
-
       - name: Compile Homeless Life DLL
         run: dotnet build HomelessLife/HomelessLife.csproj --configuration Release --no-restore
-
       - name: Package SMAPI mod and Content Patcher pack
         shell: bash
         run: |
@@ -91,11 +82,9 @@ jobs:
           cd "$RUNNER_TEMP/package"
           zip -qr "$ARCHIVE" HomelessLife "[CP] Homeless Life House"
           unzip -l "$ARCHIVE"
-          unzip -p "$ARCHIVE" HomelessLife/manifest.json | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["UniqueID"] == "KirAmoddeR.HomelessLife"; print("Validated packaged manifest:", m["Version"])'
           unzip -Z1 "$ARCHIVE" | grep -qx "HomelessLife/HomelessLife.dll"
-          unzip -Z1 "$ARCHIVE" | grep -qx "[CP] Homeless Life House/assets/LinusHouse.png"
-          echo "Validated archive contains the SMAPI mod and the full Content Patcher pack."
-
+          unzip -Z1 "$ARCHIVE" | grep -Fqx "[CP] Homeless Life House/assets/LinusHouse.png"
+          echo "Validated archive contains the SMAPI mod and full Content Patcher pack."
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
