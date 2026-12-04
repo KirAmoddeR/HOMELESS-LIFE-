@@ -170,7 +170,7 @@ internal sealed class ModEntry : Mod
             "pause 500/" +
             "speak Linus \"Если хочешь, я покажу тебе, где можно переночевать.\"";
 
-        Event intro = new Event(script, 0, Game1.player);
+        Event intro = new Event(script, "HL_Linus_Intro", Game1.currentLocation.NameOrUniqueName);
         _activeLinusIntroEvent = intro;
         Game1.currentLocation.currentEvent = intro;
         Game1.currentLocation.startEvent(intro);
