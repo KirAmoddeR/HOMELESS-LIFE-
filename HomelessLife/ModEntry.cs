@@ -37,6 +37,7 @@ internal sealed class ModEntry : Mod
         var harmony = new Harmony(ModManifest.UniqueID);
         harmony.Patch(
             original: AccessTools.Method(typeof(NPC), nameof(NPC.checkAction)),
+            prefix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPrefix)),
             postfix: new HarmonyMethod(typeof(ModEntry), nameof(ClintCheckActionPostfix))
         );
         harmony.Patch(
