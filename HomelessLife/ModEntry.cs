@@ -519,6 +519,12 @@ internal sealed class ModEntry : Mod
                 if (string.IsNullOrEmpty(locationName))
                     return;
 
+                if (linusHouseProject && !ReadBool(FarmPurchasedKey))
+                {
+                    Game1.drawObjectDialogue("Робин: Сначала купи ферму у мэра Льюиса. Только после этого мы сможем обсудить строительство отдельного дома для Линуса.");
+                    return;
+                }
+
                 if (linusHouseProject && !ReadBool(LinusFirstNightKey))
                 {
                     Game1.drawObjectDialogue("Робин: Сначала поговори с Линусом и проведи первую ночь у его палатки. Я не стану начинать строительство, пока он не согласится на переезд.");
