@@ -64,9 +64,6 @@ internal sealed class ModEntry : Mod
         );
 
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
-        helper.ConsoleCommands.Add("homelesslife_rent_quarry", "Rent the quarry for seven days (backup console command).", OnRentQuarryCommand);
-        helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
-        helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
         Monitor.Log("Homeless Life 0.8.0 loaded.", LogLevel.Info);
     }
@@ -322,7 +319,7 @@ internal sealed class ModEntry : Mod
             new("HL_Quarry_Rent", "Арендовать карьер — 2 500 з. / 7 дней"),
             new("HL_Quarry_Buy", "Постоянное проживание — 500 000 з."),
             new("HL_Quarry_Status", "Проверить срок аренды"),
-            new("HL_Tools", "Купить инструменты"),            new("HL_Quarry_Status", "Проверить срок аренды"),
+            new("HL_Tools", "Купить инструменты"),
             new("HL_OddJob", "Подработка: 10 древесины — 500 з."),
             new("HL_Quarry_Leave", "Ничего, спасибо")
         };
@@ -347,8 +344,6 @@ internal sealed class ModEntry : Mod
                         OpenToolPurchaseMenu(clint);
                         break;
                     case "HL_OddJob":
-                        CompleteOddJob();
-                        break;                    case "HL_OddJob":
                         CompleteOddJob();
                         break;
                 }
@@ -716,32 +711,6 @@ internal sealed class ModEntry : Mod
                 ? "Аренда закончилась. Вернись к Клинту и заплати 2 500 з. за следующие семь дней."
                 : "Сейчас у тебя нет действующей аренды карьера.");
     }
-
-    private void OnRentQuarryCommand(string command, string[] args)
-    {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer)
-            return;
-        if (!IsAtClintShop())
-        {
-            Game1.addHUDMessage(new HUDMessage("Для аренды нужно находиться внутри кузницы Клинта.", HUDMessage.error_type));
-            return;
-        }
-        RentQuarry();
-    }
-
-    private void OnBuyQuarryCommand(string command, string[] args)
-    {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer)
-            return;
-        if (!IsAtClintShop())
-        {
-            Game1.addHUDMessage(new HUDMessage("Покупку можно оформить внутри кузницы Клинта.", HUDMessage.error_type));
-            return;
-        }
-        BuyQuarryResidence();
-    }
-
-    private void OnQuarryStatusCommand(string command, string[] args) => ShowQuarryStatus();
 
     private void UpdateQuarryRentalExpiry()
     {
