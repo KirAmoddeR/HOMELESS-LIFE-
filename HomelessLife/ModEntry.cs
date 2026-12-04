@@ -15,6 +15,8 @@ internal sealed class ModEntry : Mod
     private const string FarmPurchasedKey = "farm_purchased";
     private const string OddJobDayKey = "odd_job_day";
     private const string OddJobCompletedKey = "odd_job_completed";
+    private const string ReputationKey = "homeless_reputation";
+    private const string LinusFarmThanksKey = "linus_farm_thanks";
     private const int FarmPrice = 1500000;
     private const string QuarryPermanentKey = "quarry_permanent";
     private const string QuarryExpiryKey = "quarry_rental_expiry";
@@ -65,7 +67,7 @@ internal sealed class ModEntry : Mod
         helper.ConsoleCommands.Add("homelesslife_buy_quarry_home", "Buy permanent quarry residence (backup console command).", OnBuyQuarryCommand);
         helper.ConsoleCommands.Add("homelesslife_quarry", "Shows quarry rental status.", OnQuarryStatusCommand);
 
-        Monitor.Log("Homeless Life 0.7.0 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.8.0 loaded.", LogLevel.Info);
     }
 
     private static bool BlacksmithCounterActionPrefix(object[] __args)
@@ -110,15 +112,23 @@ internal sealed class ModEntry : Mod
             return false;
         }
 
-        if (__instance.Name == "Lewis" && !Instance.ReadBool(FarmPurchasedKey)
-            && Game1.player.getFriendshipHeartLevelForNPC("Lewis") >= 8)
+        if (__instance.Name == "Linus" && Instance.ReadBool(FarmPurchasedKey)
+            && !Instance.ReadBool(LinusFarmThanksKey))
         {
-            Instance.OpenFarmPurchaseDialogue(__instance);
+            Instance.WriteBool(LinusFarmThanksKey, true);
+            Game1.drawObjectDialogue("Линус: Я слышал, что у тебя теперь есть собственная ферма. Я рад за тебя. Помни, что ты всегда можешь зайти ко мне. Я не забыл, как мы познакомились.");
             __result = true;
             return false;
         }
 
-        if (Game1.random.NextDouble() >= 0.35)
+        if (Instance.ReadBool(FarmPurchasedKey) && Instance.TryShowFarmPurchaseReaction(__instance))
+        {
+            __result = true;
+            return false;
+        }
+
+        double hostileChance = Math.Max(0.10, 0.35 - Instance.ReadInt(ReputationKey) * 0.025);
+        if (Game1.random.NextDouble() >= hostileChance)
             return true;
 
         string[] hostileLines =
@@ -184,31 +194,60 @@ internal sealed class ModEntry : Mod
         );
     }
 
-    private void OpenFarmPurchaseDialogue(NPC lewis)
+    private bool TryShowFarmPurchaseReaction(NPC npc)
     {
-        Game1.currentLocation.createQuestionDialogue(
-            "Я готов продать тебе участок фермы за 1 500 000 з. Это серьёзная покупка. Согласен?",
-            new[]
-            {
-                new Response("HL_Farm_Buy", "Купить ферму — 1 500 000 з."),
-                new Response("HL_Farm_No", "Пока нет")
-            },
-            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
-            {
-                if (answer != "HL_Farm_Buy")
-                    return;
-                if (farmer.Money < FarmPrice)
-                {
-                    Game1.drawObjectDialogue("У тебя пока недостаточно денег.");
-                    return;
-                }
-                farmer.Money -= FarmPrice;
-                WriteBool(FarmPurchasedKey, true);
-                Game1.drawObjectDialogue("Сделка заключена. Теперь ферма принадлежит тебе!");
-                Monitor.Log("Player purchased the farm for 1,500,000g.", LogLevel.Info);
-            }),
-            lewis
-        );
+        if (npc.Name is "Lewis" or "Linus" or "Robin" or "Clint")
+            return false;
+
+        string key = "farm_reaction_" + npc.Name;
+        if (ReadBool(key))
+            return false;
+
+        WriteBool(key, true);
+        string line = npc.Name == "Pierre"
+            ? "Я слышал, что ты купил ферму. Вот это поворот!"
+            : "Говорят, у тебя теперь собственная ферма. Не ожидал такого!";
+        npc.CurrentDialogue.Push(new Dialogue(npc, null, line));
+        Game1.drawDialogue(npc);
+        return true;
+    }
+
+    private void CompleteOddJob()
+    {
+        int today = Game1.Date.TotalDays;
+        if (ReadInt(OddJobDayKey) == today)
+        {
+            Game1.drawObjectDialogue("Сегодня ты уже выполнял подработку. Возвращайся завтра.");
+            return;
+        }
+
+        int woodCount = Game1.player.Items
+            .Where(item => item?.QualifiedItemId == "(O)388")
+            .Sum(item => item!.Stack);
+        if (woodCount < 10)
+        {
+            Game1.drawObjectDialogue("Клинт предлагает принести 10 единиц древесины. За работу он заплатит 500 з.");
+            return;
+        }
+
+        int remaining = 10;
+        for (int i = Game1.player.Items.Count - 1; i >= 0 && remaining > 0; i--)
+        {
+            Item? item = Game1.player.Items[i];
+            if (item?.QualifiedItemId != "(O)388")
+                continue;
+            int take = Math.Min(item.Stack, remaining);
+            item.Stack -= take;
+            remaining -= take;
+            if (item.Stack <= 0)
+                Game1.player.Items[i] = null;
+        }
+
+        Game1.player.Money += 500;
+        WriteInt(OddJobDayKey, today);
+        WriteBool(OddJobCompletedKey, true);
+        Game1.drawObjectDialogue("Клинт: Отлично, древесина как раз нужна. Вот твои 500 з. Хорошая работа.");
+        Monitor.Log("Completed daily odd job: delivered 10 wood for 500g.", LogLevel.Info);
     }
 
     private void OpenClintQuarryMenu(NPC clint)
@@ -232,6 +271,7 @@ internal sealed class ModEntry : Mod
             new("HL_Quarry_Buy", "Постоянное проживание — 500 000 з."),
             new("HL_Quarry_Status", "Проверить срок аренды"),
             new("HL_Tools", "Купить инструменты"),
+            new("HL_OddJob", "Подработка: 10 древесины — 500 з."),
             new("HL_Quarry_Leave", "Ничего, спасибо")
         };
 
@@ -253,6 +293,9 @@ internal sealed class ModEntry : Mod
                         break;
                     case "HL_Tools":
                         OpenToolPurchaseMenu(clint);
+                        break;
+                    case "HL_OddJob":
+                        CompleteOddJob();
                         break;
                 }
             }),
@@ -441,6 +484,9 @@ internal sealed class ModEntry : Mod
         UpdateQuarryRentalExpiry();
         EnforceToolRules();
         EvictPlayerIfQuarryLeaseExpired();
+        int reputation = ReadInt(ReputationKey);
+        if (reputation < 10)
+            WriteInt(ReputationKey, reputation + 1);
     }
 
     private void EvictPlayerIfQuarryLeaseExpired()
