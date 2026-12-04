@@ -491,6 +491,7 @@ internal sealed class ModEntry : Mod
     {
         Response[] responses =
         {
+            new("HL_Build_LinusHouse", "Дом Линуса — построить в горах"),
             new("HL_Build_Beach", "Пляж"),
             new("HL_Build_Mountain", "Горы"),
             new("HL_Build_Forest", "Лес"),
@@ -500,11 +501,12 @@ internal sealed class ModEntry : Mod
         };
 
         Game1.currentLocation.createQuestionDialogue(
-            "Где хочешь построить здание? Выбери место. Ферма недоступна.",
+            "Робин: Где будем строить? Ферма недоступна. Я могу открыть строительное меню для выбранной местности.",
             responses,
             (GameLocation.afterQuestionBehavior)((farmer, answer) =>
             {
-                string locationName = answer switch
+                bool linusHouseProject = answer == "HL_Build_LinusHouse";
+                string locationName = linusHouseProject ? "Mountain" : answer switch
                 {
                     "HL_Build_Beach" => "Beach",
                     "HL_Build_Mountain" => "Mountain",
@@ -516,6 +518,12 @@ internal sealed class ModEntry : Mod
 
                 if (string.IsNullOrEmpty(locationName))
                     return;
+
+                if (linusHouseProject && !ReadBool(LinusFirstNightKey))
+                {
+                    Game1.drawObjectDialogue("Робин: Сначала поговори с Линусом и проведи первую ночь у его палатки. Я не стану начинать строительство, пока он не согласится на переезд.");
+                    return;
+                }
 
                 if (locationName == "Quarry" && !ReadBool(QuarryPermanentKey)
                     && ReadInt(QuarryExpiryKey) <= Game1.Date.TotalDays)
@@ -530,6 +538,9 @@ internal sealed class ModEntry : Mod
                     Game1.drawObjectDialogue("Это место недоступно для строительства.");
                     return;
                 }
+
+                if (linusHouseProject)
+                    Monitor.Log("Robin opened the vanilla construction menu on Mountain for the Linus house project.", LogLevel.Info);
 
                 Game1.activeClickableMenu = new CarpenterMenu("Robin", target);
             }),
