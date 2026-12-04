@@ -69,7 +69,7 @@ internal sealed class ModEntry : Mod
 
         helper.ConsoleCommands.Add("homelesslife_status", "Shows Homeless Life status.", OnStatusCommand);
 
-        Monitor.Log("Homeless Life 0.8.2 loaded.", LogLevel.Info);
+        Monitor.Log("Homeless Life 0.8.5 loaded.", LogLevel.Info);
     }
 
     private static bool BlacksmithCounterActionPrefix(object[] __args)
@@ -842,6 +842,6 @@ internal sealed class ModEntry : Mod
         int expiry = ReadInt(QuarryExpiryKey);
         bool permanent = ReadBool(QuarryPermanentKey);
         string quarry = permanent ? "permanent" : expiry > Game1.Date.TotalDays ? $"rented until day {expiry}" : "not rented";
-        Monitor.Log($"Homeless Life 0.8.2 — farm access restriction and hoe/scythe-only tool rules enabled; quarry: {quarry}.", LogLevel.Info);
+        Monitor.Log($"Homeless Life 0.8.5 — farm access restriction and hoe/scythe-only tool rules enabled; quarry: {quarry}.", LogLevel.Info);
     }
 }
