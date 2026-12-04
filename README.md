@@ -7,8 +7,8 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 ### Implemented in source
 
 - New saves start on the Mountain near Linus's tent (default tile 31, 21; configurable).
-- The hoe and scythe are retained by default. Copper pickaxe, axe, and watering can can be purchased from Clint; purchased tools are retained. Other unapproved tools are removed.
-- Quarry rental costs 2,500g for seven days; permanent residence costs 500,000g.
+- The hoe and scythe are retained by default. Copper pickaxe, axe, and watering can are purchasable through the Blacksmith counter only; purchased tools are retained. Other unapproved tools are removed.
+- Quarry rental (2,500g for seven days) and permanent residence (500,000g) are offered through the Blacksmith counter interaction only.
 - Rental expiry, eviction from the Quarry, and renewal handling are implemented.
 - Robin's outdoor building-location picker supports Beach, Mountain, Forest, Quarry, and Town.
 - Outdoor planting and hoe-digging patches cover selected outdoor maps.
@@ -17,7 +17,7 @@ Stardew Valley SMAPI mod project for Android-compatible Stardew Valley 1.6.15.3 
 - Clint offers a repeatable daily job: deliver 10 wood for 500g, once per in-game day.
 - Homeless reputation improves by one point per day, up to 10; the chance of hostile villager dialogue gradually decreases.
 - After farm ownership is flagged, villagers can react once, and Linus has a one-time follow-up line.
-- A console status command and backup quarry commands are included.
+- Tool purchases, quarry rental, permanent quarry residence, and quarry status are accessed through the Blacksmith counter, not through Clint's NPC dialogue or console commands.
 
 ### Important features still not complete
 
