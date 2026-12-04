@@ -76,7 +76,17 @@ internal sealed class ModEntry : Mod
             return true;
 
         string[]? action = __args.OfType<string[]>().FirstOrDefault();
-        if (action is null || action.Length < 2 || action[0] != "Shop" || action[1] != "Blacksmith")
+        if (action is null || action.Length == 0)
+            return true;
+
+        if (action[0] == "HL_FarmSaleSign"
+            && Game1.currentLocation?.NameOrUniqueName == "Town")
+        {
+            Instance.OpenFarmSaleSign();
+            return false;
+        }
+
+        if (action.Length < 2 || action[0] != "Shop" || action[1] != "Blacksmith")
             return true;
 
         if (Game1.currentLocation?.NameOrUniqueName != "Blacksmith")
@@ -191,6 +201,47 @@ internal sealed class ModEntry : Mod
                 );
             }),
             linus
+        );
+    }
+
+    private void OpenFarmSaleSign()
+    {
+        if (ReadBool(FarmPurchasedKey))
+        {
+            Game1.drawObjectDialogue("Земля уже принадлежит тебе. На табличке висит надпись: «Продано».");
+            return;
+        }
+
+        if (Game1.player.getFriendshipHeartLevelForNPC("Lewis") < 8)
+        {
+            Game1.drawObjectDialogue("На табличке написано: «Участок пока не выставлен на продажу». Похоже, сначала нужно заслужить доверие Льюиса.");
+            return;
+        }
+
+        Game1.currentLocation.createQuestionDialogue(
+            "Объявление от мэра Льюиса: участок старой фермы выставлен на продажу за 1 500 000 з. После покупки доступ к ферме будет открыт. Приобрести участок?",
+            new[]
+            {
+                new Response("HL_Farm_Buy", "Купить — 1 500 000 з."),
+                new Response("HL_Farm_No", "Не сейчас")
+            },
+            (GameLocation.afterQuestionBehavior)((farmer, answer) =>
+            {
+                if (answer != "HL_Farm_Buy")
+                    return;
+
+                if (farmer.Money < FarmPrice)
+                {
+                    Game1.drawObjectDialogue("Недостаточно денег. Для покупки нужно 1 500 000 з.");
+                    return;
+                }
+
+                farmer.Money -= FarmPrice;
+                WriteBool(FarmPurchasedKey, true);
+                Game1.drawObjectDialogue("Сделка оформлена! Ферма теперь принадлежит тебе. Льюис передаст документы завтра.");
+                Game1.addHUDMessage(new HUDMessage("Теперь у тебя есть собственная ферма!", HUDMessage.newQuest_type));
+                Monitor.Log("Player purchased the farm through the sale-sign action for 1,500,000g.", LogLevel.Info);
+            })
         );
     }
 
