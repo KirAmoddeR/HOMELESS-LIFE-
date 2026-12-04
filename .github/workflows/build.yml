@@ -57,7 +57,7 @@ jobs:
               raise SystemExit("Missing required files: " + ", ".join(missing))
           if manifest.get("UniqueID") != "KirAmoddeR.HomelessLife":
               raise SystemExit("Unexpected SMAPI UniqueID")
-          if manifest.get("Version") != "0.8.0":
+          if manifest.get("Version") != "0.8.1":
               raise SystemExit("Manifest version mismatch")
           if project.findtext("./PropertyGroup/TargetFramework") != "net9.0":
               raise SystemExit("Unexpected target framework")
@@ -78,13 +78,13 @@ jobs:
           cp HomelessLife/bin/Release/net9.0/HomelessLife.dll "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
           cp HomelessLife/manifest.json "$RUNNER_TEMP/Homeless-Life/HomelessLife/"
           cd "$RUNNER_TEMP"
-          zip -qr Homeless-Life-0.8.0.zip Homeless-Life
+          zip -qr Homeless-Life-0.8.1.zip Homeless-Life
           echo "Prepared installable ZIP with the required Mods/HomelessLife folder structure."
 
       - name: Upload compiled mod
         uses: actions/upload-artifact@v4
         with:
-          name: Homeless-Life-0.8.0
+          name: Homeless-Life-0.8.1
           path: |
             ${{ runner.temp }}/Homeless-Life-0.8.0.zip
             ${{ runner.temp }}/Homeless-Life/
